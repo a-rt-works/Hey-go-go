@@ -1,0 +1,13 @@
+node_modules
+.next
+out
+.DS_Store
+*.log
+.env*.local
+.vercel
+.tsbuildinfo
+tsconfig.tsbuildinfo
+next-env.d.ts.bak
+
+# User-generated workout data (keep committed by default for easy demo, uncomment to exclude)
+# data/store
