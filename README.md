@@ -151,19 +151,40 @@ Phones can also open that address in a browser.
 
 The server has no sign-in. Only run it on your home network, or on a private network such as Tailscale.
 
-## iOS and Android
+## iOS (iPhone Simulator)
 
-The Tauri app already has a mobile entry point. To build the mobile apps:
+You need Xcode with the iOS platform, plus CocoaPods.
+
+```bash
+brew install cocoapods
+sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+
+cd ui
+npm run tauri ios init                                   # creates src-tauri/gen/apple (not committed)
+npm run tauri ios build -- --target aarch64-sim --debug  # builds for the simulator
+```
+
+Install and open the app in a simulator:
+
+```bash
+open -a Simulator
+xcrun simctl install booted "src-tauri/gen/apple/build/arm64-sim/Hey Go Go.app"
+xcrun simctl launch booted app.heygogo.family
+```
+
+To run on a real iPhone, add your Apple developer team ID as `bundle > iOS > developmentTeam` in `src-tauri/tauri.conf.json`, then run `npm run tauri ios dev`.
+
+On a phone, the system schedules the next 7 days of reminders, so they arrive even when the app is closed.
+Each phone keeps its own database. To share one database, point the phones at the household server.
+
+## Android
 
 ```bash
 cd ui
-npx tauri ios init        # needs Xcode
-npx tauri ios dev
 npx tauri android init    # needs Android Studio and the NDK
 npx tauri android dev
 ```
-
-Each phone keeps its own database. To share one database, point the phones at the household server.
 
 ## Roadmap
 

@@ -70,6 +70,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     refresh();
+    // Phones: schedule the next week of reminders with the system.
+    import("./notify").then((m) => m.rescheduleSoon());
   }, [refresh]);
 
   const setMemberId = (id: string) => {

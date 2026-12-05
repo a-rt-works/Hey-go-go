@@ -112,7 +112,7 @@ function Shell() {
       </AppShell.Main>
 
       <AppShell.Footer withBorder style={{ backdropFilter: "blur(16px)" }}>
-        <Group grow h="100%" gap={0} pb="env(safe-area-inset-bottom)">
+        <Group grow h={64} gap={0}>
           {TABS.map((p) => {
             const n = NAV.find((x) => x.path === p)!;
             const on = activeNav === p;

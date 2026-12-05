@@ -2,6 +2,14 @@
 
 html, body, #root { height: 100%; }
 body { overscroll-behavior: none; -webkit-font-smoothing: antialiased; }
+
+/* Keep content clear of the iPhone's clock, camera and home bar. */
+.hgg-safe { padding-top: calc(var(--mantine-spacing-md) + env(safe-area-inset-top)) !important; padding-bottom: calc(var(--mantine-spacing-md) + env(safe-area-inset-bottom)) !important; }
+.mantine-AppShell-main { padding-top: calc(var(--app-shell-header-offset, 0rem) + env(safe-area-inset-top)); }
+.mantine-AppShell-navbar { padding-top: env(safe-area-inset-top); }
+/* The phone tab bar sits on the home bar area and extends under it. */
+.mantine-AppShell-footer { height: calc(64px + env(safe-area-inset-bottom)) !important; padding-bottom: env(safe-area-inset-bottom); }
+
 a { color: inherit; text-decoration: none; }
 
 .hgg-hero {

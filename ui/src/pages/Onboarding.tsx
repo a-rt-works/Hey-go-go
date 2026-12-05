@@ -74,12 +74,12 @@ export default function Onboarding() {
   };
 
   return (
-    <Center mih="100vh" p="md" style={{ background: "radial-gradient(80% 60% at 50% 0%, var(--mantine-color-orange-light), var(--mantine-color-body))" }}>
+    <Center mih="100vh" p="md" className="hgg-safe" style={{ background: "radial-gradient(80% 60% at 50% 0%, var(--mantine-color-orange-light), var(--mantine-color-body))" }}>
       <Stack w="100%" maw={680} gap="lg">
         <Stack align="center" gap={6} ta="center">
           <img src="/icon.svg" alt="" width={76} height={76} style={{ borderRadius: 20 }} />
           <Title order={1} mt="sm" fw={850}>Welcome to Hey Go Go</Title>
-          <Text c="dimmed" maw={460}>Recipes, meal plans and kettlebell training for the whole family. Who's on the team?</Text>
+          <Text c="dimmed" maw={460}>Recipes, meal plans and training for the whole family: kettlebells, cycling and Pilates. Who's on the team?</Text>
         </Stack>
 
         <Card>
@@ -89,13 +89,14 @@ export default function Onboarding() {
               <Group key={i} wrap="nowrap" gap="sm">
                 <AvatarPicker value={r.avatar} color={r.color} onChange={(p) => update(i, p)} />
                 <TextInput
-                  style={{ flex: 1 }}
+                  style={{ flex: 1, minWidth: 0 }}
                   size="md"
                   placeholder={r.kind === "adult" ? "Adult's name" : "Kid's name"}
                   value={r.name}
                   onChange={(e) => update(i, { name: e.currentTarget.value })}
                 />
                 <SegmentedControl
+                  size="sm"
                   value={r.kind}
                   onChange={(v) => update(i, { kind: v as Draft["kind"] })}
                   data={[{ value: "adult", label: "Adult" }, { value: "child", label: "Kid" }]}

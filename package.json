@@ -1,0 +1,8 @@
+{
+  "name": "hey-go-go",
+  "private": true,
+  "description": "Runs the Tauri command line from the project root. The iOS build calls `npm run tauri` from here.",
+  "scripts": {
+    "tauri": "ui/node_modules/.bin/tauri"
+  }
+}

@@ -33,7 +33,16 @@ async function viaHttp<T>(base: string, cmd: string, args: unknown): Promise<T> 
   return body as T;
 }
 
+// Commands that change the plan, schedule, logs or settings, so phone reminders need rescheduling.
+const CHANGES_REMINDERS = /^(plan|schedule|food|logs|settings|members|household|data)\.(save|delete|generate|copyWeek|logPlanned|logRecipe|setup|import)$/;
+
 export async function call<T = unknown>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
+  const result = await callInner<T>(cmd, args);
+  if (CHANGES_REMINDERS.test(cmd)) import("./notify").then((m) => m.rescheduleSoon());
+  return result;
+}
+
+async function callInner<T>(cmd: string, args: Record<string, unknown>): Promise<T> {
   const base = serverUrl();
   if (base) return viaHttp<T>(base, cmd, args);
   if (isTauri()) {
