@@ -9,7 +9,7 @@ import {
 } from "@tabler/icons-react";
 import { call } from "../api";
 import type { Ingredient, Recipe, Slot } from "../types";
-import { Avatar, attempt, navigate, useApp, useData } from "../ui";
+import { Avatar, ask, attempt, navigate, useApp, useData } from "../ui";
 import { SLOTS, SLOT_LABEL, formatQty, round, today } from "../util";
 import { recipeEmoji } from "./Recipes";
 
@@ -126,7 +126,7 @@ export default function RecipeDetail({ id }: { id: string }) {
 
   const fav = async () => setData(await call<Recipe>("recipes.save", { recipe: { ...r, favorite: !r.favorite } }));
   const del = async () => {
-    if (!confirm(`Delete “${r.title}”?`)) return;
+    if (!(await ask(`Delete “${r.title}”?`, "This removes the recipe from your collection.", "Delete"))) return;
     await attempt(() => call("recipes.delete", { id: r.id }), "Recipe deleted");
     navigate("/recipes");
   };
@@ -149,7 +149,7 @@ export default function RecipeDetail({ id }: { id: string }) {
           <Menu position="bottom-end" shadow="md">
             <Menu.Target><ActionIcon size="lg" variant="default"><IconDots size={18} /></ActionIcon></Menu.Target>
             <Menu.Dropdown>
-              <Menu.Item leftSection={<IconSparkles size={16} />} disabled={!settings.hasApiKey} onClick={estimate}>Estimate nutrition with Claude</Menu.Item>
+              <Menu.Item leftSection={<IconSparkles size={16} />} disabled={!settings.hasAi} onClick={estimate}>Estimate nutrition with Claude</Menu.Item>
               <Menu.Item color="red" leftSection={<IconTrash size={16} />} onClick={del}>Delete recipe</Menu.Item>
             </Menu.Dropdown>
           </Menu>
@@ -217,7 +217,7 @@ export default function RecipeDetail({ id }: { id: string }) {
               {n.calories == null ? (
                 <Stack align="flex-start" gap="xs">
                   <Text c="dimmed" size="sm">No nutrition info yet.</Text>
-                  <Button size="xs" variant="light" leftSection={<IconSparkles size={14} />} loading={estimating} disabled={!settings.hasApiKey} onClick={estimate}>Estimate with Claude</Button>
+                  <Button size="xs" variant="light" leftSection={<IconSparkles size={14} />} loading={estimating} disabled={!settings.hasAi} onClick={estimate}>Estimate with Claude</Button>
                 </Stack>
               ) : (
                 <SimpleGrid cols={5} spacing="xs">

@@ -6,7 +6,7 @@
 use anyhow::Result;
 use rusqlite::Connection;
 
-pub const SCHEMA_VERSION: i64 = 1;
+pub const SCHEMA_VERSION: i64 = 2;
 
 const SCHEMA_V1: &str = r#"
 CREATE TABLE IF NOT EXISTS settings (
@@ -199,6 +199,15 @@ fn migrate(conn: &Connection) -> Result<()> {
     let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
     if version < 1 {
         conn.execute_batch(SCHEMA_V1)?;
+    }
+    if version < 2 {
+        // Workouts now belong to a sport: kettlebell or cycling.
+        let has: bool = conn
+            .prepare("SELECT 1 FROM pragma_table_info('workouts') WHERE name = 'sport'")?
+            .exists([])?;
+        if !has {
+            conn.execute_batch("ALTER TABLE workouts ADD COLUMN sport TEXT NOT NULL DEFAULT 'kettlebell';")?;
+        }
     }
     if version < SCHEMA_VERSION {
         conn.execute_batch(&format!("PRAGMA user_version = {SCHEMA_VERSION}"))?;

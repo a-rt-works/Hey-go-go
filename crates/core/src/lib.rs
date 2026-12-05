@@ -6,6 +6,7 @@
 
 pub mod backup;
 pub mod claude;
+pub mod claude_code;
 pub mod dates;
 pub mod db;
 pub mod fitness;
@@ -67,6 +68,10 @@ impl App {
 
     fn claude(&self) -> Result<Option<claude::Claude<'_>>> {
         let s = store::get_settings(&self.conn())?;
+        if s.ai_provider == "claudeCode" {
+            return Ok(claude_code::find(&s.claude_code_path)
+                .map(|path| claude::Claude { backend: claude::Backend::ClaudeCode { path }, model: s.ai_model }));
+        }
         let key = if s.anthropic_api_key.trim().is_empty() {
             std::env::var("ANTHROPIC_API_KEY").unwrap_or_default()
         } else {
@@ -75,7 +80,7 @@ impl App {
         if key.trim().is_empty() {
             return Ok(None);
         }
-        Ok(Some(claude::Claude { http: &self.http, api_key: key, model: s.ai_model }))
+        Ok(Some(claude::Claude { backend: claude::Backend::Api { http: &self.http, api_key: key }, model: s.ai_model }))
     }
 
     fn settings_json(&self, c: &Connection) -> Result<Value> {
@@ -84,7 +89,12 @@ impl App {
         let mut v = serde_json::to_value(&s)?;
         // Never send the key back to the UI; only whether one is set.
         v["anthropicApiKey"] = json!("");
-        v["hasApiKey"] = json!(!s.anthropic_api_key.is_empty() || env_key);
+        let has_key = !s.anthropic_api_key.is_empty() || env_key;
+        v["hasApiKey"] = json!(has_key);
+        let cc = claude_code::find(&s.claude_code_path);
+        v["claudeCodeFound"] = json!(cc.as_ref().map(|p| p.display().to_string()));
+        // Whether AI import works with the chosen provider.
+        v["hasAi"] = json!(if s.ai_provider == "claudeCode" { cc.is_some() } else { has_key });
         Ok(v)
     }
 
@@ -128,6 +138,16 @@ impl App {
                 Ok(json!(store::list_members(&c)?))
             }
             "settings.get" => self.settings_json(&self.conn()),
+            "ai.checkClaudeCode" => {
+                let p = opt_arg::<String>(&args, "path").unwrap_or_default();
+                match claude_code::find(&p) {
+                    None => Ok(json!({ "found": false })),
+                    Some(path) => {
+                        let version = claude_code::version(&path).await?;
+                        Ok(json!({ "found": true, "path": path.display().to_string(), "version": version }))
+                    }
+                }
+            }
             "settings.save" => {
                 let c = self.conn();
                 let current = store::get_settings(&c)?;
@@ -167,7 +187,7 @@ impl App {
             }
             "recipes.importText" => {
                 let text: String = arg(&args, "text")?;
-                let ai = self.claude()?.ok_or_else(|| anyhow!("Add an Anthropic API key in Settings to import from text."))?;
+                let ai = self.claude()?.ok_or_else(|| anyhow!("Set up AI recipe import in Settings to import from text."))?;
                 let res = import::import_text(&text, ai).await?;
                 let saved = store::save_recipe(&self.conn(), res.recipe)?;
                 Ok(json!({ "recipe": saved, "method": res.method, "warnings": res.warnings }))
@@ -175,7 +195,7 @@ impl App {
             "recipes.estimateNutrition" => {
                 let id: String = arg(&args, "id")?;
                 let recipe = store::get_recipe(&self.conn(), &id)?;
-                let ai = self.claude()?.ok_or_else(|| anyhow!("Add an Anthropic API key in Settings to estimate nutrition."))?;
+                let ai = self.claude()?.ok_or_else(|| anyhow!("Set up AI recipe import in Settings to estimate nutrition."))?;
                 let n = import::estimate_nutrition(&recipe, ai).await?;
                 let mut r = store::get_recipe(&self.conn(), &id)?;
                 r.nutrition = n;

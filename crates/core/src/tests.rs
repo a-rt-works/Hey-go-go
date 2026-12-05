@@ -194,3 +194,59 @@ fn import_without_key_or_json_ld_explains_itself() {
     let err = rt().block_on(app.dispatch("recipes.import", json!({ "url": "ftp://example.com/x" }))).unwrap_err();
     assert!(err.to_string().contains("http"));
 }
+
+/// Runs the real `claude` command. Run with: cargo test -p hgg-core -- --ignored claude_code
+#[tokio::test]
+#[ignore]
+async fn claude_code_import_text() {
+    let app = App::in_memory().unwrap();
+    let mut s = app.dispatch("settings.get", json!({})).await.unwrap();
+    s["aiProvider"] = json!("claudeCode");
+    s["aiModel"] = json!("sonnet");
+    let s = app.dispatch("settings.save", json!({ "settings": s })).await.unwrap();
+    assert_eq!(s["hasAi"], true, "claude command not found");
+    let check = app.dispatch("ai.checkClaudeCode", json!({})).await.unwrap();
+    println!("{check}");
+    let r = app
+        .dispatch("recipes.importText", json!({ "text": "Garlic toast. Serves 2. 4 slices sourdough, 2 tbsp butter, 1 clove garlic minced. Mix butter and garlic, spread on bread, toast 5 minutes." }))
+        .await
+        .unwrap();
+    println!("{}", r["method"]);
+    assert_eq!(r["method"], "Claude Code");
+    assert!(r["recipe"]["ingredients"].as_array().unwrap().len() >= 3);
+    assert!(r["recipe"]["nutrition"]["calories"].is_number());
+}
+
+#[tokio::test]
+async fn cycling_plan_with_rest_days() {
+    let app = App::in_memory().unwrap();
+    let members = app
+        .dispatch("household.setup", json!({ "name": "Test", "members": [{ "name": "Ana", "kind": "adult" }] }))
+        .await
+        .unwrap();
+    let id = members[0]["id"].as_str().unwrap().to_string();
+    let w = app.dispatch("workouts.get", json!({ "id": "cy-long-ride" })).await.unwrap();
+    assert_eq!(w["sport"], "cycling");
+    let kb = app.dispatch("workouts.get", json!({ "id": "wk-swing-emom" })).await.unwrap();
+    assert_eq!(kb["sport"], "kettlebell");
+    let ex = app.dispatch("exercises.list", json!({})).await.unwrap();
+    let swing = ex.as_array().unwrap().iter().find(|e| e["id"] == "bw-pushup").unwrap();
+    assert_eq!(swing["setType"], "reps", "seed keys must load");
+
+    let plan = app
+        .dispatch("schedule.generate", json!({ "memberId": id, "startDate": "2026-12-07", "weeks": 1, "daysPerWeek": 3, "level": "beginner", "sport": "cycling", "restDays": true }))
+        .await
+        .unwrap();
+    let ids: Vec<&str> = plan.as_array().unwrap().iter().map(|e| e["workoutId"].as_str().unwrap()).collect();
+    assert_eq!(ids.len(), 7);
+    assert_eq!(ids.iter().filter(|w| **w == "cy-rest-day").count(), 4);
+    assert!(ids.contains(&"cy-long-ride") && ids.contains(&"cy-hiit-3030"));
+
+    let mixed = app
+        .dispatch("schedule.generate", json!({ "memberId": id, "startDate": "2026-12-14", "weeks": 1, "daysPerWeek": 4, "sport": "mixed" }))
+        .await
+        .unwrap();
+    let ids: Vec<&str> = mixed.as_array().unwrap().iter().map(|e| e["workoutId"].as_str().unwrap()).collect();
+    assert_eq!(ids.len(), 4);
+    assert_eq!(ids.iter().filter(|w| w.starts_with("cy-")).count(), 2);
+}

@@ -3,8 +3,8 @@ import { Badge, Box, Button, Card, Group, Skeleton, Stack, Text, Title } from "@
 import { IconArrowLeft, IconCalendarPlus, IconCopy, IconPencil, IconPlayerPlayFilled, IconTrash } from "@tabler/icons-react";
 import { call } from "../api";
 import type { Exercise, Workout } from "../types";
-import { Avatar, PageHeader, attempt, navigate, useApp, useData } from "../ui";
-import { FOCUS_COLOR, KIND_LABEL, blockSummary, itemDose, itemLoad } from "./workoutUtil";
+import { Avatar, PageHeader, ask, attempt, navigate, useApp, useData } from "../ui";
+import { FOCUS_COLOR, KIND_LABEL, blockSummary, focusLabel, itemDose, itemLoad, sportIcon } from "./workoutUtil";
 import { ScheduleModal } from "./Train";
 
 export default function WorkoutDetail({ id }: { id: string }) {
@@ -19,7 +19,7 @@ export default function WorkoutDetail({ id }: { id: string }) {
   const color = FOCUS_COLOR[w.focus] ?? "orange";
 
   const del = async () => {
-    if (!confirm(`Delete “${w.name}”?`)) return;
+    if (!(await ask(`Delete “${w.name}”?`, "This removes the workout from your library.", "Delete"))) return;
     if (await attempt(() => call("workouts.delete", { id: w.id }), "Workout deleted")) navigate("/train");
   };
 
@@ -45,7 +45,7 @@ export default function WorkoutDetail({ id }: { id: string }) {
         }
       />
       <Group gap={6} mb="lg">
-        <Badge size="lg" color={color}>{w.focus}</Badge>
+        <Badge size="lg" color={color}>{sportIcon(w.sport)} {focusLabel(w.focus)}</Badge>
         <Badge size="lg" color="gray">{w.level}</Badge>
         <Badge size="lg" color="gray">~{w.estMinutes} min</Badge>
         {w.kidFriendly && <Badge size="lg" color="teal">Family friendly</Badge>}

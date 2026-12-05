@@ -6,7 +6,7 @@ export interface Member {
 }
 export interface Settings {
   householdName: string; units: "metric" | "imperial"; aiModel: string; anthropicApiKey: string;
-  ownedBells: number[]; weekStartsMonday: boolean; hasApiKey?: boolean;
+  ownedBells: number[]; weekStartsMonday: boolean; hasApiKey?: boolean; hasAi?: boolean; aiProvider: "api" | "claudeCode"; claudeCodePath: string; claudeCodeFound?: string | null;
 }
 export interface Ingredient { qty: number | null; unit: string; item: string; note: string; raw: string; group: string }
 export interface Nutrition { calories: number | null; protein: number | null; carbs: number | null; fat: number | null; fiber: number | null }
@@ -40,7 +40,7 @@ export interface Block {
   items: BlockItem[]; notes: string;
 }
 export interface Workout {
-  id: string; name: string; description: string; focus: string; level: string; estMinutes: number;
+  id: string; name: string; description: string; sport: "kettlebell" | "cycling"; focus: string; level: string; estMinutes: number;
   kidFriendly: boolean; blocks: Block[]; builtin: boolean;
 }
 export interface ScheduleEntry {

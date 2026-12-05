@@ -130,13 +130,13 @@ export default function MealPlan() {
           </Group>
         }
       />
-      <div className="hgg-week">
+      <div className="hgg-week-wrap"><div className="hgg-week">
         {days.map((d) => {
           const isToday = d === today();
           const k = kcal(d);
           return (
             <Card key={d} padding="sm" style={isToday ? { borderColor: "var(--mantine-color-orange-6)", boxShadow: "0 0 0 3px var(--mantine-color-orange-light)" } : undefined}>
-              <Group justify="space-between" align="baseline" mb={8} px={4} wrap="nowrap">
+              <Group justify="space-between" align="baseline" mb={8} px={4} gap={4}>
                 <Text fw={800} c={isToday ? "orange" : undefined}>{dayName(d)} <Text span fw={500} c="dimmed">{parseDate(d).getDate()}</Text></Text>
                 {k > 0 && <Text size="xs" c="dimmed" className="nowrap">{Math.round(k)} kcal</Text>}
               </Group>
@@ -153,7 +153,7 @@ export default function MealPlan() {
                         <Group key={e.id} gap={6} wrap="nowrap" mt={4}
                           onClick={(ev) => { ev.stopPropagation(); setEditing({ entry: e, date: d, slot }); }}>
                           {e.recipeImage ? <MAvatar src={e.recipeImage} radius="sm" size={26} /> : <Text fz={16}>{e.recipeId ? recipeEmoji({ tags: [], title: e.recipeTitle ?? "" }) : "📝"}</Text>}
-                          <Text fz={13} fw={650} lh={1.25} lineClamp={2} style={{ flex: 1 }}>{e.recipeTitle ?? e.title}</Text>
+                          <Text fz={13} fw={650} lh={1.25} lineClamp={2} style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{e.recipeTitle ?? e.title}</Text>
                           {e.memberIds.length > 0 && (
                             <MAvatar.Group spacing={6}>
                               {e.memberIds.slice(0, 3).map((id) => <Avatar key={id} m={memberById(id)} size={18} />)}
@@ -168,7 +168,7 @@ export default function MealPlan() {
             </Card>
           );
         })}
-      </div>
+      </div></div>
       {editing && (
         <PlanModal key={`${editing.date}-${editing.slot}-${editing.entry.id ?? "new"}`} editing={editing} recipes={recipes.data ?? []}
           onClose={(changed) => { setEditing(null); if (changed) plan.reload(); }} />

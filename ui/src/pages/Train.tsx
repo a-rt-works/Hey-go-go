@@ -11,29 +11,39 @@ import type { Exercise, ScheduleEntry, Workout } from "../types";
 import { Empty, MemberSwitcher, PageHeader, attempt, navigate, useApp, useData } from "../ui";
 import { addDays, dayName, parseDate, today, weekStart } from "../util";
 import { DateInput } from "./DateInput";
-import { FOCUS_COLOR } from "./workoutUtil";
+import { FOCUS_COLOR, focusLabel, sportIcon } from "./workoutUtil";
 
 function GenerateModal({ opened, onClose }: { opened: boolean; onClose: (changed: boolean) => void }) {
   const { member } = useApp();
   const [weeks, setWeeks] = useState("4");
   const [days, setDays] = useState("3");
   const [level, setLevel] = useState("beginner");
+  const [sport, setSport] = useState("kettlebell");
+  const [restDays, setRestDays] = useState(false);
   const [start, setStart] = useState(today());
   const [busy, setBusy] = useState(false);
   const kid = member?.kind === "child";
   const go = async () => {
     setBusy(true);
-    const r = await attempt(() => call<ScheduleEntry[]>("schedule.generate", { memberId: member!.id, startDate: start, weeks: Number(weeks), daysPerWeek: Number(days), level, replace: true }));
+    const r = await attempt(() => call<ScheduleEntry[]>("schedule.generate", { memberId: member!.id, startDate: start, weeks: Number(weeks), daysPerWeek: Number(days), level, sport, restDays, replace: true }));
     setBusy(false);
     if (r) onClose(true);
   };
   return (
     <Modal opened={opened} onClose={() => onClose(false)} title={<Text fw={800} fz="lg">Build {member?.name}'s plan</Text>}>
       <Stack>
+        <SegmentedControl fullWidth value={sport} onChange={(v) => { setSport(v); setRestDays(v !== "kettlebell"); }}
+          data={[{ value: "kettlebell", label: "🔔 Kettlebells" }, { value: "cycling", label: "🚴 Cycling" }, { value: "mixed", label: "Both" }]} />
         <Text size="sm" c="dimmed">
-          {kid
-            ? "A fun rotation of bodyweight games and circuits, with light-bell options for teens."
-            : "A kettlebell rotation of strength, swing conditioning and mobility. It runs in 4-week waves: find your weights, build, push, then deload."}
+          {sport === "cycling"
+            ? kid
+              ? "Easy family bike rides at the kids' pace."
+              : "Intervals, steady rides and a weekly long ride. It runs in 4-week waves: base, build, push, then recover."
+            : sport === "mixed"
+              ? "Kettlebell and cycling days take turns through the week, with the long ride last."
+              : kid
+                ? "A fun rotation of bodyweight games and circuits, with light-bell options for teens."
+                : "A kettlebell rotation of strength, swing conditioning and mobility. It runs in 4-week waves: find your weights, build, push, then deload."}
         </Text>
         <DateInput label="Start" value={start} onChange={setStart} />
         <Box>
@@ -47,9 +57,10 @@ function GenerateModal({ opened, onClose }: { opened: boolean; onClose: (changed
         {!kid && (
           <Box>
             <Text size="sm" fw={600} mb={6}>Experience</Text>
-            <SegmentedControl fullWidth value={level} onChange={setLevel} data={[{ value: "beginner", label: "New to bells" }, { value: "intermediate", label: "Comfortable" }]} />
+            <SegmentedControl fullWidth value={level} onChange={setLevel} data={[{ value: "beginner", label: "Just starting" }, { value: "intermediate", label: "Comfortable" }]} />
           </Box>
         )}
+        <Switch label="Add rest days on the other days" checked={restDays} onChange={(e) => setRestDays(e.currentTarget.checked)} />
         <Text size="xs" c="dimmed">Planned workouts in this range are replaced. Completed ones stay.</Text>
         <Group justify="flex-end">
           <Button variant="default" onClick={() => onClose(false)}>Cancel</Button>
@@ -193,11 +204,11 @@ export function WorkoutCard({ w }: { w: Workout }) {
     <Card className="hgg-hover" onClick={() => navigate(`/workouts/${w.id}`)} style={{ borderTop: `4px solid var(--mantine-color-${color}-6)` }}>
       <Stack gap="xs">
         <Group gap={6}>
-          <Badge color={color}>{w.focus}</Badge>
+          <Badge color={color}>{focusLabel(w.focus)}</Badge>
           <Badge color="gray" leftSection={<IconClock size={12} />}>{w.estMinutes} min</Badge>
           {w.kidFriendly && <Badge color="teal">Family</Badge>}
         </Group>
-        <Text fw={800} fz="lg" lh={1.2}>{w.name}</Text>
+        <Text fw={800} fz="lg" lh={1.2}>{sportIcon(w.sport)} {w.name}</Text>
         <Text size="sm" c="dimmed" lineClamp={2}>{w.description}</Text>
         <Text size="xs" c="dimmed" fw={600}>{w.level} · {w.blocks.length} block{w.blocks.length === 1 ? "" : "s"}</Text>
       </Stack>
@@ -206,13 +217,23 @@ export function WorkoutCard({ w }: { w: Workout }) {
 }
 
 function Library({ workouts }: { workouts: Workout[] }) {
+  const [sport, setSport] = useState("all");
   const [focus, setFocus] = useState("all");
-  const list = workouts.filter((w) => focus === "all" || (focus === "family" ? w.kidFriendly : w.focus === focus));
+  const focuses = sport === "cycling"
+    ? ["all", "hiit", "endurance", "threshold", "recovery", "rest", "family"]
+    : sport === "kettlebell" ? ["all", "strength", "conditioning", "mobility", "family"] : ["all", "family"];
+  const list = workouts.filter((w) =>
+    (sport === "all" || (w.sport ?? "kettlebell") === sport) &&
+    (focus === "all" || (focus === "family" ? w.kidFriendly : w.focus === focus)));
   return (
     <>
       <Group justify="space-between" mb="md">
-        <SegmentedControl value={focus} onChange={setFocus}
-          data={[{ value: "all", label: "All" }, { value: "strength", label: "Strength" }, { value: "conditioning", label: "Conditioning" }, { value: "mobility", label: "Mobility" }, { value: "family", label: "Family" }]} />
+        <Group gap="sm">
+          <SegmentedControl value={sport} onChange={(v) => { setSport(v); setFocus("all"); }}
+            data={[{ value: "all", label: "All" }, { value: "kettlebell", label: "🔔 Kettlebell" }, { value: "cycling", label: "🚴 Cycling" }]} />
+          <SegmentedControl value={focuses.includes(focus) ? focus : "all"} onChange={setFocus}
+            data={focuses.map((f) => ({ value: f, label: f === "all" ? "Any focus" : f === "family" ? "Family" : focusLabel(f).replace(/^./, (c) => c.toUpperCase()) }))} />
+        </Group>
         <Button variant="default" leftSection={<IconPlus size={16} />} onClick={() => navigate("/workouts/new")}>Create workout</Button>
       </Group>
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="lg">
@@ -225,19 +246,20 @@ function Library({ workouts }: { workouts: Workout[] }) {
 function Exercises() {
   const { data } = useData<Exercise[]>("exercises.list");
   const [q, setQ] = useState("");
-  const [kb, setKb] = useState(false);
-  const list = useMemo(() => (data ?? []).filter((e) => (!kb || e.equipment === "kettlebell") && (e.name.toLowerCase().includes(q.toLowerCase()) || e.primary.includes(q.toLowerCase()))), [data, q, kb]);
+  const [kb, setKb] = useState("all");
+  const list = useMemo(() => (data ?? []).filter((e) => (kb === "all" || e.equipment === kb) && (e.name.toLowerCase().includes(q.toLowerCase()) || e.primary.includes(q.toLowerCase()))), [data, q, kb]);
   return (
     <>
       <Group mb="md">
         <TextInput style={{ flex: 1 }} leftSection={<IconSearch size={17} />} placeholder="Search exercises or muscles" value={q} onChange={(e) => setQ(e.currentTarget.value)} />
-        <Switch label="Kettlebell only" checked={kb} onChange={(e) => setKb(e.currentTarget.checked)} />
+        <SegmentedControl value={kb} onChange={setKb}
+          data={[{ value: "all", label: "All" }, { value: "kettlebell", label: "🔔 Kettlebell" }, { value: "bodyweight", label: "🤸 Bodyweight" }, { value: "bike", label: "🚴 Bike" }]} />
       </Group>
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }}>
         {list.map((e) => (
           <Card key={e.id} padding="md">
             <Group justify="space-between" wrap="nowrap" mb={6}>
-              <Text fw={750}>{e.equipment === "kettlebell" ? "🔔" : "🤸"} {e.name}</Text>
+              <Text fw={750}>{e.equipment === "kettlebell" ? "🔔" : e.equipment === "bike" ? "🚴" : e.equipment === "none" ? "😴" : "🤸"} {e.name}</Text>
               {e.kidFriendly && <Badge color="teal" size="sm">Kids</Badge>}
             </Group>
             <Group gap={4} mb={6}>

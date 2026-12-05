@@ -3,7 +3,7 @@ import {
   IconBarbell, IconCalendarEvent, IconChartLine, IconChefHat, IconHome, IconSettings, IconShoppingCart, IconToolsKitchen2,
 } from "@tabler/icons-react";
 import { useMediaQuery } from "@mantine/hooks";
-import { AppProvider, MemberSwitcher, useApp, useRoute } from "./ui";
+import { AppProvider, ConfirmHost, DragStrip, MemberSwitcher, useApp, useRoute } from "./ui";
 import Onboarding from "./pages/Onboarding";
 import Today from "./pages/Today";
 import Recipes from "./pages/Recipes";
@@ -71,14 +71,14 @@ function Shell() {
       footer={{ height: 64, collapsed: !mobile }}
       padding={0}
     >
-      <AppShell.Navbar p="sm" style={{ WebkitAppRegion: "drag" } as React.CSSProperties}>
-        <a href="#/" style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}>
+      <AppShell.Navbar p="sm">
+        <a href="#/">
           <Group gap={10} px="xs" pt={28} pb="md">
             <img src="/icon.svg" alt="" width={32} height={32} style={{ borderRadius: 9 }} />
             <Text fw={850} fz={19} style={{ letterSpacing: "-0.03em" }}>Hey Go Go</Text>
           </Group>
         </a>
-        <AppShell.Section grow component={ScrollArea} style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}>
+        <AppShell.Section grow component={ScrollArea}>
           {NAV.map((n) => {
             const showSection = n.section && n.section !== lastSection;
             lastSection = n.section;
@@ -99,7 +99,7 @@ function Shell() {
             );
           })}
         </AppShell.Section>
-        <AppShell.Section style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}>
+        <AppShell.Section>
           <Text tt="uppercase" fz={11} fw={700} c="dimmed" px={4} pb={6} style={{ letterSpacing: "0.08em" }}>Who's using the app?</Text>
           <MemberSwitcher compact />
         </AppShell.Section>
@@ -134,7 +134,9 @@ function Shell() {
 export default function App() {
   return (
     <AppProvider>
+      <DragStrip />
       <Shell />
+      <ConfirmHost />
     </AppProvider>
   );
 }

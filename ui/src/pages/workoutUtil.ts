@@ -17,7 +17,23 @@ export const FOCUS_COLOR: Record<string, string> = {
   skill: "violet",
   kids: "teal",
   mixed: "yellow",
+  hiit: "red",
+  endurance: "blue",
+  threshold: "grape",
+  recovery: "green",
+  rest: "gray",
 };
+
+export const FOCUS_LABEL: Record<string, string> = {
+  hiit: "HIIT",
+  endurance: "Endurance",
+  threshold: "Threshold",
+  recovery: "Recovery",
+  rest: "Rest day",
+};
+
+export const focusLabel = (f: string) => FOCUS_LABEL[f] ?? f;
+export const sportIcon = (s?: string) => (s === "cycling" ? "🚴" : "🔔");
 
 export function blockSummary(b: Block): string {
   switch (b.kind) {

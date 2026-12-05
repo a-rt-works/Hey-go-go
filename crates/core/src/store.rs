@@ -25,6 +25,8 @@ pub fn get_settings(c: &Connection) -> Result<Settings> {
         units: if get("units").is_empty() { "metric".into() } else { get("units") },
         ai_model: if get("ai_model").is_empty() { crate::claude::DEFAULT_MODEL.into() } else { get("ai_model") },
         anthropic_api_key: get("anthropic_api_key"),
+        ai_provider: if get("ai_provider").is_empty() { "api".into() } else { get("ai_provider") },
+        claude_code_path: get("claude_code_path"),
         owned_bells: from_json(&map.get("owned_bells").cloned().unwrap_or_else(|| "[8,12,16,24]".into())),
         week_starts_monday: get("week_starts_monday") != "false",
     })
@@ -36,6 +38,8 @@ pub fn save_settings(c: &Connection, s: &Settings) -> Result<()> {
         ("units", s.units.clone()),
         ("ai_model", s.ai_model.clone()),
         ("anthropic_api_key", s.anthropic_api_key.trim().to_string()),
+        ("ai_provider", s.ai_provider.clone()),
+        ("claude_code_path", s.claude_code_path.trim().to_string()),
         ("owned_bells", to_json(&s.owned_bells)),
         ("week_starts_monday", s.week_starts_monday.to_string()),
     ];
@@ -512,6 +516,7 @@ fn workout_row(r: &Row) -> rusqlite::Result<Workout> {
         id: r.get("id")?,
         name: r.get("name")?,
         description: r.get("description")?,
+        sport: r.get("sport")?,
         focus: r.get("focus")?,
         level: r.get("level")?,
         est_minutes: r.get("est_minutes")?,
@@ -538,12 +543,13 @@ pub fn save_workout(c: &Connection, mut w: Workout) -> Result<Workout> {
     ensure_id(&mut w.id);
     w.updated_at = now();
     c.execute(
-        "INSERT INTO workouts(id, name, description, focus, level, est_minutes, kid_friendly, blocks, builtin, updated_at)
-         VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
-         ON CONFLICT(id) DO UPDATE SET name=excluded.name, description=excluded.description, focus=excluded.focus, level=excluded.level,
+        "INSERT INTO workouts(id, name, description, focus, level, est_minutes, kid_friendly, blocks, builtin, updated_at, sport)
+         VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+         ON CONFLICT(id) DO UPDATE SET name=excluded.name, description=excluded.description, focus=excluded.focus, level=excluded.level, sport=excluded.sport,
            est_minutes=excluded.est_minutes, kid_friendly=excluded.kid_friendly, blocks=excluded.blocks, builtin=excluded.builtin,
            updated_at=excluded.updated_at",
-        params![w.id, w.name, w.description, w.focus, w.level, w.est_minutes, w.kid_friendly, to_json(&w.blocks), w.builtin, w.updated_at],
+        params![w.id, w.name, w.description, w.focus, w.level, w.est_minutes, w.kid_friendly, to_json(&w.blocks), w.builtin, w.updated_at,
+            if w.sport.is_empty() { "kettlebell" } else { w.sport.as_str() }],
     )?;
     Ok(w)
 }

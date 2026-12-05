@@ -49,27 +49,34 @@ a { color: inherit; text-decoration: none; }
 .hgg-ing { cursor: pointer; padding: 8px 0; border-bottom: 1px dashed var(--mantine-color-default-border); }
 .hgg-ing.done { opacity: 0.4; text-decoration: line-through; }
 
-/* Meal planner week grid */
+/* Meal planner week grid. It reacts to its own width, not the window, because the sidebar takes space. */
+.hgg-week-wrap { container-type: inline-size; }
 .hgg-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.hgg-week > * { min-width: 0; }
 .hgg-slot {
   border-radius: var(--mantine-radius-md);
   padding: 7px 8px;
   min-height: 52px;
+  min-width: 0;
+  overflow: hidden;
   background: var(--mantine-color-default-hover);
   cursor: pointer;
   transition: background 0.15s;
 }
 .hgg-slot:hover { background: var(--mantine-color-orange-light); }
-@media (max-width: 62em) {
+@container (max-width: 1080px) {
   .hgg-week { grid-template-columns: 1fr; }
-  .hgg-day-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .hgg-day-slots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-@media (max-width: 36em) { .hgg-day-slots { grid-template-columns: repeat(2, 1fr); } }
+@container (max-width: 560px) { .hgg-day-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Strip at the top of the desktop window that drags the window. */
+.hgg-drag { position: fixed; top: 0; left: 0; right: 0; height: 28px; z-index: 1000; }
 
 /* Workout runner: full-screen, dark, huge type for across-the-room reading. */
 .hgg-runner { position: fixed; inset: 0; z-index: 300; background: #0c0a09; color: #fafaf9; display: flex; flex-direction: column; }
 .hgg-runner.rest { background: #052e16; }
-.hgg-runner-top { display: flex; align-items: center; justify-content: space-between; padding: calc(14px + env(safe-area-inset-top)) 18px 8px; gap: 10px; }
+.hgg-runner-top { display: flex; align-items: center; justify-content: space-between; padding: calc(30px + env(safe-area-inset-top)) 18px 8px; gap: 10px; }
 .hgg-runner-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px; text-align: center; }
 .hgg-ex-name { font-size: clamp(32px, 6vw, 64px); font-weight: 850; letter-spacing: -0.03em; line-height: 1.05; }
 .hgg-ex-meta { font-size: clamp(18px, 3vw, 26px); color: #d6d3d1; font-weight: 600; }

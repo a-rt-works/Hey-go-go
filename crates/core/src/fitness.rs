@@ -22,6 +22,41 @@ pub struct PlanRequest {
     pub level: String,
     #[serde(default = "yes")]
     pub replace: bool,
+    /// "kettlebell" (default), "cycling" or "mixed".
+    #[serde(default)]
+    pub sport: String,
+    /// Put a "Rest day" entry on every day without training.
+    #[serde(default)]
+    pub rest_days: bool,
+}
+
+pub const REST_DAY: &str = "cy-rest-day";
+
+/// Cycling sessions for one week, ordered so the long ride lands on the last training day.
+fn cycling_rotation(kind: &str, level: &str, n: usize) -> Vec<&'static str> {
+    if kind == "child" {
+        return vec!["cy-family-ride"];
+    }
+    let hard = level == "intermediate" || level == "advanced";
+    let (hiit, quality) = if hard { ("cy-vo2-5x3", "cy-threshold-2x20") } else { ("cy-hiit-3030", "cy-sweetspot-3x12") };
+    let extra = if hard { "cy-hills" } else { "cy-cadence" };
+    match n {
+        0 | 1 => vec!["cy-long-ride"],
+        2 => vec![hiit, "cy-long-ride"],
+        3 => vec![hiit, if hard { quality } else { "cy-endurance-60" }, "cy-long-ride"],
+        4 => vec![hiit, "cy-endurance-60", quality, "cy-long-ride"],
+        5 => vec![hiit, "cy-recovery", quality, "cy-endurance-60", "cy-long-ride"],
+        _ => vec![hiit, "cy-recovery", quality, extra, "cy-endurance-60", "cy-long-ride"],
+    }
+}
+
+fn cycling_note(week: i64) -> &'static str {
+    match week % 4 {
+        0 => "Base: ride by feel and learn your zones.",
+        1 => "Build: add 10–15 minutes to the long ride.",
+        2 => "Push: add one interval, or raise the target a little.",
+        _ => "Recover: shorter rides and easy efforts.",
+    }
 }
 fn default_weeks() -> i64 {
     4
@@ -91,23 +126,64 @@ pub fn generate_plan(c: &Connection, req: &PlanRequest) -> Result<Vec<ScheduleEn
         )?;
     }
 
-    let rot = rotation(&member.kind, &req.level);
     let days = training_days(req.days_per_week.clamp(1, 6));
-    // Only use as many templates as there are training days, so the week stays balanced.
-    let rot: Vec<&str> = rot.into_iter().take(days.len().max(2)).collect();
+    let n = days.len();
+    // Each week is one list of sessions, one per training day.
+    let kb = |count: usize| -> Vec<&'static str> { rotation(&member.kind, &req.level).into_iter().take(count.max(2)).collect() };
+    let week_plan: Vec<(&str, bool)> = match req.sport.as_str() {
+        "cycling" => cycling_rotation(&member.kind, &req.level, n).into_iter().map(|w| (w, true)).collect(),
+        "mixed" => {
+            let kb_days = kb((n + 1) / 2);
+            let cy_days = cycling_rotation(&member.kind, &req.level, n / 2);
+            let mut v = vec![];
+            for k in 0..n {
+                if k % 2 == 0 {
+                    v.push((kb_days[(k / 2) % kb_days.len()], false));
+                } else {
+                    v.push((cy_days[(k / 2) % cy_days.len()], true));
+                }
+            }
+            v
+        }
+        _ => {
+            // Kettlebell templates rotate across weeks so every session gets used.
+            let rot = kb(n);
+            (0..n).map(|k| (rot[k % rot.len()], false)).collect()
+        }
+    };
+    let kb_rot = kb(n);
     let mut out = vec![];
     let mut i = 0usize;
     for week in 0..req.weeks {
-        for d in days.iter() {
-            let date = monday + Duration::days(week * 7 + d);
+        for wd in 0..7i64 {
+            let date = monday + Duration::days(week * 7 + wd);
             if date < start {
                 continue;
             }
-            let workout_id = rot[i % rot.len()];
+            let Some(slot) = days.iter().position(|d| *d == wd) else {
+                if req.rest_days && store::get_workout(c, REST_DAY).is_ok() {
+                    out.push(store::save_schedule(
+                        c,
+                        ScheduleEntry {
+                            member_id: member.id.clone(),
+                            date: dates::fmt(date),
+                            workout_id: REST_DAY.into(),
+                            status: "planned".into(),
+                            ..Default::default()
+                        },
+                    )?);
+                }
+                continue;
+            };
+            let (mut workout_id, is_cycling) = week_plan[slot];
+            if req.sport.is_empty() || req.sport == "kettlebell" {
+                workout_id = kb_rot[i % kb_rot.len()];
+            }
             i += 1;
             if store::get_workout(c, workout_id).is_err() {
                 continue;
             }
+            let notes = if is_cycling { format!("Week {} · {}", week + 1, cycling_note(week)) } else { week_note(&member.kind, week) };
             out.push(store::save_schedule(
                 c,
                 ScheduleEntry {
@@ -115,7 +191,7 @@ pub fn generate_plan(c: &Connection, req: &PlanRequest) -> Result<Vec<ScheduleEn
                     date: dates::fmt(date),
                     workout_id: workout_id.to_string(),
                     status: "planned".into(),
-                    notes: week_note(&member.kind, week),
+                    notes,
                     ..Default::default()
                 },
             )?);
@@ -174,6 +250,8 @@ pub fn summary(c: &Connection, member_id: &str) -> Result<Value> {
     }
 
     let sched = store::list_schedule(c, &d30, &t, Some(member_id))?;
+    // Rest days do not count towards plan completion.
+    let sched: Vec<_> = sched.into_iter().filter(|s| s.workout_id != REST_DAY).collect();
     let planned_past = sched.iter().filter(|s| s.date < t || s.status != "planned").count();
     let done = sched.iter().filter(|s| s.status == "done").count();
 

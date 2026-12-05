@@ -39,6 +39,10 @@ pub struct Settings {
     pub units: String,
     pub ai_model: String,
     pub anthropic_api_key: String,
+    /// How the app reaches Claude: "claudeCode" (the local `claude` command) or "api" (an API key).
+    pub ai_provider: String,
+    /// Optional full path to the `claude` command. Empty means find it automatically.
+    pub claude_code_path: String,
     /// Kettlebells the household owns, in kg.
     pub owned_bells: Vec<f64>,
     pub week_starts_monday: bool,
@@ -206,7 +210,9 @@ pub struct Workout {
     pub id: String,
     pub name: String,
     pub description: String,
-    /// strength | conditioning | mobility | skill | kids | mixed
+    /// kettlebell | cycling
+    pub sport: String,
+    /// strength | conditioning | mobility | skill | kids | mixed | hiit | endurance | threshold | recovery | rest
     pub focus: String,
     pub level: String,
     pub est_minutes: i64,

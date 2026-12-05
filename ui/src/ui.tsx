@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { Avatar as MAvatar, Button, Center, Group, Loader, Paper, Stack, Text, Title, Tooltip, UnstyledButton } from "@mantine/core";
+import { Avatar as MAvatar, Button, Center, Group, Loader, Modal, Paper, Stack, Text, Title, Tooltip, UnstyledButton } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useMediaQuery } from "@mantine/hooks";
 import type { Bootstrap, Member, Settings } from "./types";
@@ -214,4 +214,56 @@ export function Empty({ emoji, title, children }: { emoji: string; title: string
       {children && <Stack gap="xs" align="center"><Text size="sm" c="dimmed" component="div">{children}</Text></Stack>}
     </Stack>
   );
+}
+
+// ---------------- confirm dialog ----------------
+// The macOS web view ignores window.confirm, so the app draws its own dialog.
+
+export interface ConfirmChoice { label: string; value: string; color?: string; variant?: string }
+interface ConfirmRequest { title: string; message?: ReactNode; choices: ConfirmChoice[]; resolve: (v: string | null) => void }
+
+let pushConfirm: ((r: ConfirmRequest) => void) | null = null;
+
+/** Ask a question with any set of buttons. Resolves to the chosen value, or null when dismissed. */
+export function choose(title: string, message: ReactNode, choices: ConfirmChoice[]): Promise<string | null> {
+  return new Promise((resolve) => {
+    if (!pushConfirm) return resolve(null);
+    pushConfirm({ title, message, choices, resolve });
+  });
+}
+
+/** Ask a yes or no question. */
+export async function ask(title: string, message?: ReactNode, confirmLabel = "OK", danger = true): Promise<boolean> {
+  const v = await choose(title, message, [
+    { label: "Cancel", value: "cancel", variant: "default" },
+    { label: confirmLabel, value: "ok", color: danger ? "red" : undefined },
+  ]);
+  return v === "ok";
+}
+
+export function ConfirmHost() {
+  const [req, setReq] = useState<ConfirmRequest | null>(null);
+  useEffect(() => {
+    pushConfirm = setReq;
+    return () => { pushConfirm = null; };
+  }, []);
+  const done = (v: string | null) => { req?.resolve(v); setReq(null); };
+  return (
+    <Modal opened={!!req} onClose={() => done(null)} centered zIndex={2000} title={<Text fw={800} fz="lg">{req?.title}</Text>}>
+      {req?.message && <Text c="dimmed" component="div">{req.message}</Text>}
+      <Group justify="flex-end" mt="lg" gap="sm">
+        {req?.choices.map((c, n) => (
+          <Button key={c.value} color={c.color} variant={c.variant ?? "filled"} data-autofocus={n === req.choices.length - 1 || undefined} onClick={() => done(c.value)}>
+            {c.label}
+          </Button>
+        ))}
+      </Group>
+    </Modal>
+  );
+}
+
+/** A transparent strip across the top of the desktop window that lets people drag it. */
+export function DragStrip() {
+  const desktop = "__TAURI_INTERNALS__" in window && !navigator.maxTouchPoints;
+  return desktop ? <div className="hgg-drag" data-tauri-drag-region /> : null;
 }

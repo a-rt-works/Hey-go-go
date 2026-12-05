@@ -3,10 +3,10 @@ import {
   Accordion, Alert, Badge, Box, Button, Card, Code, FileButton, Group, Modal, MultiSelect, NumberInput, PasswordInput, SegmentedControl, Select,
   SimpleGrid, Stack, Text, TextInput,
 } from "@mantine/core";
-import { IconCloud, IconDatabase, IconDownload, IconPlus, IconSparkles, IconTrash, IconUpload, IconUsers } from "@tabler/icons-react";
+import { IconCloud, IconDatabase, IconDownload, IconPlus, IconSparkles, IconTerminal2, IconTrash, IconUpload, IconUsers } from "@tabler/icons-react";
 import { call, serverUrl, setServerUrl, testServer, transportLabel } from "../api";
 import type { Member, Settings } from "../types";
-import { Avatar, PageHeader, attempt, toast, useApp } from "../ui";
+import { Avatar, PageHeader, ask, attempt, toast, useApp } from "../ui";
 import { AVATARS, COLORS, KB_SIZES, defaultTargets, fromKg } from "../util";
 import { AvatarPicker } from "./Onboarding";
 
@@ -18,7 +18,7 @@ function MemberEditor({ m, onClose }: { m: Member; onClose: (changed: boolean) =
     if (await attempt(() => call("members.save", { member: x }), "Saved")) onClose(true);
   };
   const del = async () => {
-    if (!confirm(`Remove ${m.name}? Their logs and schedule are deleted too.`)) return;
+    if (!(await ask(`Remove ${m.name}?`, "Their food log, workouts and schedule are deleted too.", "Remove"))) return;
     if (await attempt(() => call("members.delete", { id: m.id }), "Removed")) onClose(true);
   };
   const t = x.targets;
@@ -67,8 +67,16 @@ export default function SettingsPage() {
   const [editing, setEditing] = useState<Member | null>(null);
   const [server, setServer] = useState(serverUrl());
 
-  const save = async (apiKey?: string) => {
-    if (await attempt(() => call("settings.save", apiKey === undefined ? { settings: s } : { settings: s, apiKey }), "Settings saved")) {
+  const [cc, setCc] = useState<{ found: boolean; path?: string; version?: string } | null>(null);
+  const [checking, setChecking] = useState(false);
+  const checkCc = async () => {
+    setChecking(true);
+    setCc((await attempt(() => call<{ found: boolean; path?: string; version?: string }>("ai.checkClaudeCode", { path: s.claudeCodePath }))) ?? null);
+    setChecking(false);
+  };
+
+  const save = async (apiKey?: string, next: Settings = s) => {
+    if (await attempt(() => call("settings.save", apiKey === undefined ? { settings: next } : { settings: next, apiKey }), "Settings saved")) {
       setKey("");
       refresh();
     }
@@ -83,7 +91,7 @@ export default function SettingsPage() {
     a.click();
   };
   const importData = async (f: File | null) => {
-    if (!f || !confirm("Replace ALL data on this device with this backup?")) return;
+    if (!f || !(await ask("Restore this backup?", "All data on this device is replaced by the backup.", "Replace data"))) return;
     const data = JSON.parse(await f.text());
     if (await attempt(() => call("data.import", { data }), "Backup restored")) refresh();
   };
@@ -138,20 +146,54 @@ export default function SettingsPage() {
         <Card>
           <Group justify="space-between" mb="xs">
             <Text fw={800}><IconSparkles size={18} style={{ verticalAlign: -3 }} /> AI recipe import</Text>
-            <Badge color={settings.hasApiKey ? "teal" : "gray"}>{settings.hasApiKey ? "Connected" : "Not set up"}</Badge>
+            <Badge color={settings.hasAi ? "teal" : "gray"}>{settings.hasAi ? "Ready" : "Not set up"}</Badge>
           </Group>
           <Text size="sm" c="dimmed" mb="md">
-            Claude reads recipe pages and pasted text, tidies them up and estimates nutrition. Get an API key from the Anthropic Console (console.anthropic.com).
-            The key stays in this device's database and is never shown again.
+            Claude reads recipe pages and pasted text, tidies them up and estimates nutrition. Choose how the app reaches Claude.
           </Text>
-          <SimpleGrid cols={{ base: 1, sm: 2 }}>
-            <PasswordInput label="Anthropic API key" placeholder={settings.hasApiKey ? "•••••••• (saved)" : "sk-ant-…"} value={key} onChange={(e) => setKey(e.currentTarget.value)} />
-            <TextInput label="Model" value={s.aiModel} onChange={(e) => setS({ ...s, aiModel: e.currentTarget.value })} />
-          </SimpleGrid>
-          <Group justify="flex-end" mt="md">
-            {settings.hasApiKey && <Button variant="subtle" color="red" onClick={() => save("")}>Remove key</Button>}
-            <Button disabled={!key.trim()} onClick={() => save(key.trim())}>Save key</Button>
-          </Group>
+          <SegmentedControl fullWidth mb="md" value={s.aiProvider}
+            onChange={(v) => { const next = { ...s, aiProvider: v as Settings["aiProvider"] }; setS(next); save(undefined, next); }}
+            data={[{ value: "claudeCode", label: "Claude Code on this Mac" }, { value: "api", label: "Anthropic API key" }]} />
+          {s.aiProvider === "claudeCode" ? (
+            <Stack gap="sm">
+              <Text size="sm" c="dimmed">
+                The app runs the <Code>claude</Code> command in the background and uses your Claude sign-in. You need no API key.
+                If the app cannot download a page, Claude Code reads the page itself.
+              </Text>
+              <Alert variant="light" color={cc?.found ?? settings.claudeCodeFound ? "teal" : "orange"} icon={<IconTerminal2 size={18} />}>
+                {cc?.found
+                  ? <>Found {cc.version} at <Code>{cc.path}</Code></>
+                  : cc && !cc.found
+                    ? <>The app could not find the <Code>claude</Code> command. Install Claude Code, run <Code>claude</Code> once in Terminal to sign in, then check again.</>
+                    : settings.claudeCodeFound
+                      ? <>Found at <Code>{settings.claudeCodeFound}</Code></>
+                      : <>The app could not find the <Code>claude</Code> command. Install Claude Code, run <Code>claude</Code> once in Terminal to sign in, then check again.</>}
+              </Alert>
+              <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                <TextInput label="Path to claude (optional)" placeholder="Found automatically" value={s.claudeCodePath} onChange={(e) => setS({ ...s, claudeCodePath: e.currentTarget.value })} />
+                <TextInput label="Model" description="For example sonnet, opus or a full model name" value={s.aiModel} onChange={(e) => setS({ ...s, aiModel: e.currentTarget.value })} />
+              </SimpleGrid>
+              <Group justify="flex-end">
+                <Button variant="default" loading={checking} onClick={checkCc}>Check again</Button>
+                <Button onClick={() => save()}>Save</Button>
+              </Group>
+            </Stack>
+          ) : (
+            <Stack gap="sm">
+              <Text size="sm" c="dimmed">
+                Get an API key from the Anthropic Console (console.anthropic.com). The key stays in this device's database and is never shown again.
+              </Text>
+              <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                <PasswordInput label="Anthropic API key" placeholder={settings.hasApiKey ? "•••••••• (saved)" : "sk-ant-…"} value={key} onChange={(e) => setKey(e.currentTarget.value)} />
+                <TextInput label="Model" value={s.aiModel} onChange={(e) => setS({ ...s, aiModel: e.currentTarget.value })} />
+              </SimpleGrid>
+              <Group justify="flex-end">
+                {settings.hasApiKey && <Button variant="subtle" color="red" onClick={() => save("")}>Remove key</Button>}
+                <Button variant="default" onClick={() => save()}>Save model</Button>
+                <Button disabled={!key.trim()} onClick={() => save(key.trim())}>Save key</Button>
+              </Group>
+            </Stack>
+          )}
         </Card>
 
         <Card>

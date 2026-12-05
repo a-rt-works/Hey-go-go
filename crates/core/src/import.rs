@@ -47,7 +47,26 @@ pub async fn fetch_page(http: &reqwest::Client, url: &str) -> Result<String> {
 }
 
 pub async fn import_url(http: &reqwest::Client, url: &str, ai: Option<Claude<'_>>) -> Result<ImportResult> {
-    let html = fetch_page(http, url).await?;
+    let html = match fetch_page(http, url).await {
+        Ok(h) => h,
+        // Some sites block simple downloads. Claude Code can fetch the page itself.
+        Err(e) => match &ai {
+            Some(ai) if ai.is_claude_code() => {
+                let v = ai.structured_from_url(claude::RECIPE_SYSTEM, url, claude::recipe_schema()).await?;
+                if v["is_recipe"] == false {
+                    bail!("Claude could not find a recipe on that page.");
+                }
+                let mut recipe = recipe_from_ai(&v);
+                recipe.source_url = url.to_string();
+                return Ok(ImportResult {
+                    recipe,
+                    method: "Claude Code (read the page)".into(),
+                    warnings: vec![format!("The app could not download the page ({e}), so Claude Code read it instead.")],
+                });
+            }
+            _ => return Err(e),
+        },
+    };
     let (ld, text, og_image) = {
         // scraper::Html is not Send, so keep it inside this block.
         let doc = Html::parse_document(&html);
@@ -60,7 +79,7 @@ pub async fn import_url(http: &reqwest::Client, url: &str, ai: Option<Claude<'_>
             // Small, clean input: let Claude normalise it and estimate nutrition.
             let input = format!("Source URL: {url}\n\nschema.org Recipe data from the page:\n{}", serde_json::to_string_pretty(&ld)?);
             match ai_extract(&ai, input).await {
-                Ok(r) => ImportResult { recipe: r, method: "Recipe data + Claude".into(), warnings: vec![] },
+                Ok(r) => ImportResult { recipe: r, method: format!("Recipe data + {}", ai.label()), warnings: vec![] },
                 Err(e) => {
                     warnings.push(format!("Claude could not refine the recipe ({e}); used the page's recipe data."));
                     ImportResult { recipe: from_json_ld(&ld), method: "Recipe data".into(), warnings: vec![] }
@@ -75,10 +94,10 @@ pub async fn import_url(http: &reqwest::Client, url: &str, ai: Option<Claude<'_>
                 warnings.push("The page was very long, so only the first part was read.".into());
             }
             let input = format!("Source URL: {url}\n\nVisible text of the web page:\n{text}");
-            ImportResult { recipe: ai_extract(&ai, input).await?, method: "Claude".into(), warnings: vec![] }
+            ImportResult { recipe: ai_extract(&ai, input).await?, method: ai.label().into(), warnings: vec![] }
         }
         (None, None) => bail!(
-            "This page has no machine-readable recipe. Add an Anthropic API key in Settings so Claude can read it."
+            "This page has no machine-readable recipe. Set up AI recipe import in Settings so Claude can read it."
         ),
     };
 
@@ -97,7 +116,7 @@ pub async fn import_url(http: &reqwest::Client, url: &str, ai: Option<Claude<'_>
 pub async fn import_text(text: &str, ai: Claude<'_>) -> Result<ImportResult> {
     let input = format!("Recipe text pasted by the user:\n{text}");
     let recipe = ai_extract(&ai, input).await?;
-    Ok(ImportResult { recipe, method: "Claude".into(), warnings: vec![] })
+    Ok(ImportResult { recipe, method: ai.label().into(), warnings: vec![] })
 }
 
 /// Ask Claude to estimate nutrition for an existing recipe.

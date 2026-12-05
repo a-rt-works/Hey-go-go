@@ -5,9 +5,9 @@ import {
 } from "@tabler/icons-react";
 import { call } from "../api";
 import type { Exercise, LoggedSet, Workout } from "../types";
-import { Avatar, attempt, navigate, query, useApp, useData } from "../ui";
+import { Avatar, attempt, choose, navigate, query, useApp, useData } from "../ui";
 import { beep, cls, kgLabel, loadKg, mmss, today } from "../util";
-import { exName, flatten, type Step } from "./workoutUtil";
+import { exName, flatten, sportIcon, type Step } from "./workoutUtil";
 
 function useWakeLock() {
   useEffect(() => {
@@ -126,8 +126,32 @@ export default function Runner({ workoutId }: { workoutId: string }) {
     if (ok) navigate("/");
   };
 
-  const quit = () => {
-    if (i < 0 || finished || confirm("End this workout? Progress so far will not be saved.")) navigate(scheduleId ? "/" : `/workouts/${workoutId}`);
+  const leave = () => navigate(scheduleId ? "/" : `/workouts/${workoutId}`);
+
+  const quit = async () => {
+    if (i < 0 || finished) return leave();
+    const wasPaused = paused;
+    setPaused(true);
+    const done = sets.length;
+    const v = await choose(
+      "End this workout?",
+      done > 0
+        ? `You have finished ${done} ${done === 1 ? "set" : "sets"}. You can save them as a shorter workout, or throw them away.`
+        : "You have not finished any sets yet.",
+      [
+        { label: "Keep going", value: "keep", variant: "default" },
+        { label: "Discard", value: "discard", color: "red", variant: "light" },
+        ...(done > 0 ? [{ label: "Save what I did", value: "save", color: "teal" }] : []),
+      ],
+    );
+    if (v === "discard") return leave();
+    if (v === "save") {
+      elapsedRef.current = Math.round((Date.now() - startedAt) / 1000);
+      setRunning(false);
+      setFinished(true);
+      return;
+    }
+    setPaused(wasPaused);
   };
 
   if (!workout || !exercises || !member) return <Center className="hgg-runner"><Loader color="orange" /></Center>;
@@ -147,7 +171,7 @@ export default function Runner({ workoutId }: { workoutId: string }) {
         <Center flex={1} p="lg">
           <Stack maw={520} w="100%" align="center" ta="center">
             <Text fz={64}>🏆</Text>
-            <Title c="white" fz={40} fw={850}>Workout complete!</Title>
+            <Title c="white" fz={40} fw={850}>{i + 1 >= steps.length ? "Workout complete!" : "Nice work!"}</Title>
             <Text c="gray.4" fz="lg">{workout.name} · {member.name}</Text>
             <SimpleGrid cols={3} w="100%" mt="md">
               {[[mmss(elapsedRef.current), "time"], [totalReps, "reps"], [volume ? kgLabel(volume, settings) : "–", "moved"]].map(([v, k]) => (
@@ -193,9 +217,11 @@ export default function Runner({ workoutId }: { workoutId: string }) {
       <div className="hgg-runner-body">
         {i < 0 && (
           <>
-            <Text fz={64}>🔔</Text>
+            <Text fz={64}>{sportIcon(workout.sport)}</Text>
             <div className="hgg-ex-name">Ready, {member.name}?</div>
-            <div className="hgg-ex-meta">Bells today: light {kgLabel(member.kbLight, settings)} · medium {kgLabel(member.kbMedium, settings)} · heavy {kgLabel(member.kbHeavy, settings)}</div>
+            {workout.sport === "cycling"
+              ? <div className="hgg-ex-meta">{Math.round(steps.reduce((t, s) => t + (s.type === "rest" ? s.seconds : s.type === "work" ? s.seconds ?? 0 : 0), 0) / 60)} minutes on the bike. Water bottle ready?</div>
+              : <div className="hgg-ex-meta">Bells today: light {kgLabel(member.kbLight, settings)} · medium {kgLabel(member.kbMedium, settings)} · heavy {kgLabel(member.kbHeavy, settings)}</div>}
             <Button size="xl" radius="xl" h={84} px={48} fz={26} leftSection={<IconPlayerPlayFilled size={28} />} onClick={() => { beep(880, 150); setI(0); }}>Let's go</Button>
           </>
         )}

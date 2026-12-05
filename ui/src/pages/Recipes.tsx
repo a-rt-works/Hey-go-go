@@ -91,16 +91,16 @@ export function ImportModal({ opened, onClose }: { opened: boolean; onClose: () 
           <Textarea autosize minRows={8} maxRows={16} autoFocus placeholder="Paste the ingredients and method from anywhere: a message, a PDF, a photo caption…"
             value={text} onChange={(e) => setText(e.currentTarget.value)} />
         )}
-        <Alert variant="light" color={settings.hasApiKey ? "orange" : "gray"} icon={<IconSparkles size={18} />}>
-          {settings.hasApiKey
-            ? "Claude reads the page, cleans up the recipe and estimates nutrition per serving."
+        <Alert variant="light" color={settings.hasAi ? "orange" : "gray"} icon={<IconSparkles size={18} />}>
+          {settings.hasAi
+            ? `${settings.aiProvider === "claudeCode" ? "Claude Code" : "Claude"} reads the page, cleans up the recipe and estimates nutrition per serving.${settings.aiProvider === "claudeCode" ? " This can take up to a minute." : ""}`
             : mode === "link"
-              ? "Most recipe sites work without AI. Add an Anthropic API key in Settings so Claude can read any page and estimate nutrition."
-              : "Pasting text needs Claude. Add an Anthropic API key in Settings first."}
+              ? "Most recipe sites work without AI. Set up AI recipe import in Settings so Claude can read any page and estimate nutrition."
+              : "Pasting text needs Claude. Set up AI recipe import in Settings first."}
         </Alert>
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>Cancel</Button>
-          <Button loading={busy} disabled={mode === "link" ? !url.trim() : !text.trim() || !settings.hasApiKey} onClick={go} leftSection={<IconSparkles size={16} />}>
+          <Button loading={busy} disabled={mode === "link" ? !url.trim() : !text.trim() || !settings.hasAi} onClick={go} leftSection={<IconSparkles size={16} />}>
             Import
           </Button>
         </Group>

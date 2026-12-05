@@ -98,7 +98,8 @@
     "notes": ""
    }
   ],
-  "builtin": true
+  "builtin": true,
+  "sport": "kettlebell"
  },
  {
   "id": "wk-foundations-b",
@@ -207,7 +208,8 @@
     "notes": ""
    }
   ],
-  "builtin": true
+  "builtin": true,
+  "sport": "kettlebell"
  },
  {
   "id": "wk-swing-emom",
@@ -300,7 +302,8 @@
     "notes": ""
    }
   ],
-  "builtin": true
+  "builtin": true,
+  "sport": "kettlebell"
  },
  {
   "id": "wk-swing-ladder",
@@ -385,7 +388,8 @@
     "notes": ""
    }
   ],
-  "builtin": true
+  "builtin": true,
+  "sport": "kettlebell"
  },
  {
   "id": "wk-strength-a",
@@ -505,7 +509,8 @@
     "notes": ""
    }
   ],
-  "builtin": true
+  "builtin": true,
+  "sport": "kettlebell"
  },
  {
   "id": "wk-strength-b",
@@ -625,7 +630,8 @@
     "notes": ""
    }
   ],
-  "builtin": true
+  "builtin": true,
+  "sport": "kettlebell"
  },
  {
   "id": "wk-complex",
@@ -715,7 +721,8 @@
     "notes": "Switch sides each round. Keep 1–2 reps in the tank."
    }
   ],
-  "builtin": true
+  "builtin": true,
+  "sport": "kettlebell"
  },
  {
   "id": "wk-getup-flow",
@@ -816,7 +823,8 @@
     "notes": ""
    }
   ],
-  "builtin": true
+  "builtin": true,
+  "sport": "kettlebell"
  },
  {
   "id": "wk-mobility",
@@ -879,7 +887,8 @@
     "notes": ""
    }
   ],
-  "builtin": true
+  "builtin": true,
+  "sport": "kettlebell"
  },
  {
   "id": "wk-kids-ninja",
@@ -942,7 +951,8 @@
     "notes": ""
    }
   ],
-  "builtin": true
+  "builtin": true,
+  "sport": "kettlebell"
  },
  {
   "id": "wk-kids-animals",
@@ -1005,7 +1015,8 @@
     "notes": "Pick a start line and a finish line."
    }
   ],
-  "builtin": true
+  "builtin": true,
+  "sport": "kettlebell"
  },
  {
   "id": "wk-kids-relay",
@@ -1079,7 +1090,8 @@
     "notes": "Only with an adult coaching."
    }
   ],
-  "builtin": true
+  "builtin": true,
+  "sport": "kettlebell"
  },
  {
   "id": "wk-family-tabata",
@@ -1116,6 +1128,898 @@
      }
     ],
     "notes": "Alternate the two moves."
+   }
+  ],
+  "builtin": true,
+  "sport": "kettlebell"
+ },
+ {
+  "id": "cy-hiit-3030",
+  "name": "HIIT · 30/30s",
+  "sport": "cycling",
+  "focus": "hiit",
+  "level": "beginner",
+  "estMinutes": 45,
+  "kidFriendly": false,
+  "description": "Two sets of ten 30-second hard efforts with 30 seconds easy between. A great first interval session.",
+  "blocks": [
+   {
+    "name": "Warm-up",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-warmup",
+      "reps": null,
+      "seconds": 600,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Set 1",
+    "kind": "intervals",
+    "rounds": 10,
+    "minutes": null,
+    "workSec": 30,
+    "restSec": 30,
+    "items": [
+     {
+      "exerciseId": "bike-vo2",
+      "reps": null,
+      "seconds": 30,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": "Hard but even. The rest is easy pedalling, not stopping."
+   },
+   {
+    "name": "Recover",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-easy",
+      "reps": null,
+      "seconds": 300,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Set 2",
+    "kind": "intervals",
+    "rounds": 10,
+    "minutes": null,
+    "workSec": 30,
+    "restSec": 30,
+    "items": [
+     {
+      "exerciseId": "bike-vo2",
+      "reps": null,
+      "seconds": 30,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Cool-down",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-cooldown",
+      "reps": null,
+      "seconds": 600,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "cy-tabata",
+  "name": "HIIT · Tabata sprints",
+  "sport": "cycling",
+  "focus": "hiit",
+  "level": "intermediate",
+  "estMinutes": 35,
+  "kidFriendly": false,
+  "description": "Two blocks of eight 20-second all-out sprints with 10 seconds easy. Short and brutal.",
+  "blocks": [
+   {
+    "name": "Warm-up",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-warmup",
+      "reps": null,
+      "seconds": 600,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Tabata 1",
+    "kind": "intervals",
+    "rounds": 8,
+    "minutes": null,
+    "workSec": 20,
+    "restSec": 10,
+    "items": [
+     {
+      "exerciseId": "bike-sprint",
+      "reps": null,
+      "seconds": 20,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Recover",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-easy",
+      "reps": null,
+      "seconds": 300,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Tabata 2",
+    "kind": "intervals",
+    "rounds": 8,
+    "minutes": null,
+    "workSec": 20,
+    "restSec": 10,
+    "items": [
+     {
+      "exerciseId": "bike-sprint",
+      "reps": null,
+      "seconds": 20,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Cool-down",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-cooldown",
+      "reps": null,
+      "seconds": 600,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "cy-vo2-5x3",
+  "name": "VO2 max · 5 × 3 min",
+  "sport": "cycling",
+  "focus": "hiit",
+  "level": "intermediate",
+  "estMinutes": 55,
+  "kidFriendly": false,
+  "description": "Five 3-minute efforts in Zone 5 with equal recovery. Raises your aerobic ceiling.",
+  "blocks": [
+   {
+    "name": "Warm-up",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-warmup",
+      "reps": null,
+      "seconds": 900,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "VO2 max",
+    "kind": "sets",
+    "rounds": 5,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 180,
+    "items": [
+     {
+      "exerciseId": "bike-vo2",
+      "reps": null,
+      "seconds": 180,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": "Ride each effort at the same power. Recover with easy spinning."
+   },
+   {
+    "name": "Cool-down",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-cooldown",
+      "reps": null,
+      "seconds": 600,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "cy-threshold-2x20",
+  "name": "Threshold · 2 × 20 min",
+  "sport": "cycling",
+  "focus": "threshold",
+  "level": "intermediate",
+  "estMinutes": 70,
+  "kidFriendly": false,
+  "description": "The classic: two 20-minute efforts at threshold. Builds the power you can hold for an hour.",
+  "blocks": [
+   {
+    "name": "Warm-up",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-warmup",
+      "reps": null,
+      "seconds": 900,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Threshold",
+    "kind": "sets",
+    "rounds": 2,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 300,
+    "items": [
+     {
+      "exerciseId": "bike-threshold",
+      "reps": null,
+      "seconds": 1200,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Cool-down",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-cooldown",
+      "reps": null,
+      "seconds": 600,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "cy-sweetspot-3x12",
+  "name": "Sweet spot · 3 × 12 min",
+  "sport": "cycling",
+  "focus": "threshold",
+  "level": "beginner",
+  "estMinutes": 60,
+  "kidFriendly": false,
+  "description": "Three 12-minute efforts just under threshold. Lots of fitness for a moderate cost.",
+  "blocks": [
+   {
+    "name": "Warm-up",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-warmup",
+      "reps": null,
+      "seconds": 600,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Sweet spot",
+    "kind": "sets",
+    "rounds": 3,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 240,
+    "items": [
+     {
+      "exerciseId": "bike-sweetspot",
+      "reps": null,
+      "seconds": 720,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Cool-down",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-cooldown",
+      "reps": null,
+      "seconds": 600,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "cy-hills",
+  "name": "Hill repeats · 6 × 4 min",
+  "sport": "cycling",
+  "focus": "strength",
+  "level": "intermediate",
+  "estMinutes": 55,
+  "kidFriendly": false,
+  "description": "Six seated climbs at a low cadence. Use a real hill, or a heavy gear on the trainer.",
+  "blocks": [
+   {
+    "name": "Warm-up",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-warmup",
+      "reps": null,
+      "seconds": 900,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Climbs",
+    "kind": "sets",
+    "rounds": 6,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 180,
+    "items": [
+     {
+      "exerciseId": "bike-climb",
+      "reps": null,
+      "seconds": 240,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": "Roll back down or spin easy between climbs."
+   },
+   {
+    "name": "Cool-down",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-cooldown",
+      "reps": null,
+      "seconds": 600,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "cy-tempo",
+  "name": "Tempo ride",
+  "sport": "cycling",
+  "focus": "endurance",
+  "level": "beginner",
+  "estMinutes": 60,
+  "kidFriendly": false,
+  "description": "Forty minutes of steady Zone 3. Builds stamina for faster group rides.",
+  "blocks": [
+   {
+    "name": "Warm-up",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-warmup",
+      "reps": null,
+      "seconds": 600,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Tempo",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-tempo",
+      "reps": null,
+      "seconds": 2400,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Cool-down",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-cooldown",
+      "reps": null,
+      "seconds": 600,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "cy-endurance-60",
+  "name": "Endurance ride · 1 hour",
+  "sport": "cycling",
+  "focus": "endurance",
+  "level": "beginner",
+  "estMinutes": 60,
+  "kidFriendly": false,
+  "description": "A steady Zone 2 ride. The foundation of every cycling plan.",
+  "blocks": [
+   {
+    "name": "Warm-up",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-warmup",
+      "reps": null,
+      "seconds": 600,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Endurance",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-endurance",
+      "reps": null,
+      "seconds": 2700,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Cool-down",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-cooldown",
+      "reps": null,
+      "seconds": 300,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "cy-long-ride",
+  "name": "Long distance ride",
+  "sport": "cycling",
+  "focus": "endurance",
+  "level": "beginner",
+  "estMinutes": 150,
+  "kidFriendly": false,
+  "description": "A long, steady Zone 2 ride. Start at 90 minutes and add 15 minutes each week, up to 3 hours or more.",
+  "blocks": [
+   {
+    "name": "Warm-up",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-warmup",
+      "reps": null,
+      "seconds": 900,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Long ride",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-endurance",
+      "reps": null,
+      "seconds": 7200,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": "Eat every 45 minutes and drink every 15 minutes."
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Cool-down",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-cooldown",
+      "reps": null,
+      "seconds": 600,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "cy-cadence",
+  "name": "Cadence drills",
+  "sport": "cycling",
+  "focus": "skill",
+  "level": "beginner",
+  "estMinutes": 40,
+  "kidFriendly": false,
+  "description": "High-cadence spin-ups for a smoother, more efficient pedal stroke.",
+  "blocks": [
+   {
+    "name": "Warm-up",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-warmup",
+      "reps": null,
+      "seconds": 600,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Spin-ups",
+    "kind": "intervals",
+    "rounds": 8,
+    "minutes": null,
+    "workSec": 30,
+    "restSec": 90,
+    "items": [
+     {
+      "exerciseId": "bike-spinup",
+      "reps": null,
+      "seconds": 30,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": "Light gear, fast legs, quiet upper body."
+   },
+   {
+    "name": "Steady",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-endurance",
+      "reps": null,
+      "seconds": 900,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Cool-down",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-cooldown",
+      "reps": null,
+      "seconds": 300,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "cy-recovery",
+  "name": "Recovery spin",
+  "sport": "cycling",
+  "focus": "recovery",
+  "level": "beginner",
+  "estMinutes": 30,
+  "kidFriendly": false,
+  "description": "Thirty minutes of very easy riding. Helps the legs recover after hard days.",
+  "blocks": [
+   {
+    "name": "Recovery",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-recovery",
+      "reps": null,
+      "seconds": 1800,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "cy-family-ride",
+  "name": "Family bike ride",
+  "sport": "cycling",
+  "focus": "kids",
+  "level": "beginner",
+  "estMinutes": 45,
+  "kidFriendly": true,
+  "description": "An easy ride together. The kids set the pace.",
+  "blocks": [
+   {
+    "name": "Ride",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bike-family",
+      "reps": null,
+      "seconds": 2700,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "cy-rest-day",
+  "name": "Rest day",
+  "sport": "cycling",
+  "focus": "rest",
+  "level": "beginner",
+  "estMinutes": 10,
+  "kidFriendly": true,
+  "description": "A planned day off. Recovery is part of training.",
+  "blocks": [
+   {
+    "name": "Rest",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "rest-day",
+      "reps": null,
+      "seconds": 600,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": "Optional: a short walk or gentle stretching."
+     }
+    ],
+    "notes": ""
    }
   ],
   "builtin": true

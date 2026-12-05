@@ -10,16 +10,16 @@
    "core"
   ],
   "difficulty": "beginner",
-  "set_type": "reps",
+  "setType": "reps",
   "description": "Hands under shoulders, body in a straight line from head to heels. Lower chest to just above the floor, elbows at ~45°, then press to full extension. Keep ribs tucked and glutes engaged.",
   "notes": "Regress to incline push-ups on a bench or counter if wrists or shoulders complain.",
-  "default_reps": 10,
-  "default_seconds": null,
-  "default_rest": 60,
+  "defaultReps": 10,
+  "defaultSeconds": null,
+  "defaultRest": 60,
   "tags": [
    "horizontal-push"
   ],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "bw-incline-pushup",
@@ -31,14 +31,14 @@
    "arms"
   ],
   "difficulty": "beginner",
-  "set_type": "reps",
+  "setType": "reps",
   "description": "Hands on an elevated surface (bench, sturdy table, or counter). Same form as a standard push-up. The higher the incline, the easier.",
   "notes": "Great joint-friendly entry point and shoulder warm-up.",
-  "default_reps": 12,
-  "default_seconds": null,
-  "default_rest": 45,
+  "defaultReps": 12,
+  "defaultSeconds": null,
+  "defaultRest": 45,
   "tags": [],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "bw-diamond-pushup",
@@ -50,14 +50,14 @@
    "shoulders"
   ],
   "difficulty": "intermediate",
-  "set_type": "reps",
+  "setType": "reps",
   "description": "Hands close together forming a diamond under the chest. Elbows tracking back, not flared. Lower under control.",
   "notes": "Skip if elbows are cranky; use close-grip push-ups instead.",
-  "default_reps": 8,
-  "default_seconds": null,
-  "default_rest": 60,
+  "defaultReps": 8,
+  "defaultSeconds": null,
+  "defaultRest": 60,
   "tags": [],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "bw-pike-pushup",
@@ -69,16 +69,16 @@
    "core"
   ],
   "difficulty": "intermediate",
-  "set_type": "reps",
+  "setType": "reps",
   "description": "From a downward-dog position, hips high, bend elbows to lower the crown of the head toward the floor, then press back up.",
   "notes": "",
-  "default_reps": 8,
-  "default_seconds": null,
-  "default_rest": 60,
+  "defaultReps": 8,
+  "defaultSeconds": null,
+  "defaultRest": 60,
   "tags": [
    "vertical-push"
   ],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "bw-squat",
@@ -90,14 +90,14 @@
    "core"
   ],
   "difficulty": "beginner",
-  "set_type": "reps",
+  "setType": "reps",
   "description": "Feet shoulder-width, toes slightly out. Sit hips back and down, knees tracking over toes, chest tall. Go as deep as you can keep a neutral spine.",
   "notes": "",
-  "default_reps": 15,
-  "default_seconds": null,
-  "default_rest": 45,
+  "defaultReps": 15,
+  "defaultSeconds": null,
+  "defaultRest": 45,
   "tags": [],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "bw-reverse-lunge",
@@ -109,14 +109,14 @@
    "core"
   ],
   "difficulty": "beginner",
-  "set_type": "reps-each-side",
+  "setType": "reps-each-side",
   "description": "Step one foot back and lower until both knees are ~90°. Drive through the front heel to return.",
   "notes": "Easier on the knees than forward lunges; a sensible default for mid-life programming.",
-  "default_reps": 10,
-  "default_seconds": null,
-  "default_rest": 60,
+  "defaultReps": 10,
+  "defaultSeconds": null,
+  "defaultRest": 60,
   "tags": [],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "bw-split-squat",
@@ -128,14 +128,14 @@
    "core"
   ],
   "difficulty": "intermediate",
-  "set_type": "reps-each-side",
+  "setType": "reps-each-side",
   "description": "Rear foot on a bench, front foot far enough forward that the front knee stays over the mid-foot at the bottom. Lower straight down, drive up through the front heel.",
   "notes": "",
-  "default_reps": 8,
-  "default_seconds": null,
-  "default_rest": 75,
+  "defaultReps": 8,
+  "defaultSeconds": null,
+  "defaultRest": 75,
   "tags": [],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "bw-step-up",
@@ -146,14 +146,14 @@
    "glutes"
   ],
   "difficulty": "beginner",
-  "set_type": "reps-each-side",
+  "setType": "reps-each-side",
   "description": "Step onto a knee-height box or bench. Drive through the heel - avoid pushing off the back foot. Lower with control.",
   "notes": "",
-  "default_reps": 10,
-  "default_seconds": null,
-  "default_rest": 60,
+  "defaultReps": 10,
+  "defaultSeconds": null,
+  "defaultRest": 60,
   "tags": [],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "bw-glute-bridge",
@@ -165,14 +165,14 @@
    "core"
   ],
   "difficulty": "beginner",
-  "set_type": "reps",
+  "setType": "reps",
   "description": "On your back, knees bent, feet flat. Squeeze glutes and drive hips up until shoulders, hips, and knees form a straight line. Pause, lower slowly.",
   "notes": "Excellent for reactivating glutes after desk work.",
-  "default_reps": 15,
-  "default_seconds": null,
-  "default_rest": 30,
+  "defaultReps": 15,
+  "defaultSeconds": null,
+  "defaultRest": 30,
   "tags": [],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "bw-single-leg-bridge",
@@ -183,14 +183,14 @@
    "posterior-chain"
   ],
   "difficulty": "intermediate",
-  "set_type": "reps-each-side",
+  "setType": "reps-each-side",
   "description": "Bridge with one foot on the floor, the other leg extended or knee hugged to chest. Keep hips square.",
   "notes": "",
-  "default_reps": 10,
-  "default_seconds": null,
-  "default_rest": 45,
+  "defaultReps": 10,
+  "defaultSeconds": null,
+  "defaultRest": 45,
   "tags": [],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "bw-plank",
@@ -199,14 +199,14 @@
   "primary": "core",
   "secondary": [],
   "difficulty": "beginner",
-  "set_type": "time",
+  "setType": "time",
   "description": "Forearms under shoulders, body in a straight line from ankles to head. Squeeze glutes, tuck the ribs, breathe.",
   "notes": "",
-  "default_reps": null,
-  "default_seconds": 40,
-  "default_rest": 30,
+  "defaultReps": null,
+  "defaultSeconds": 40,
+  "defaultRest": 30,
   "tags": [],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "bw-side-plank",
@@ -217,14 +217,14 @@
    "shoulders"
   ],
   "difficulty": "intermediate",
-  "set_type": "time-each-side",
+  "setType": "time-each-side",
   "description": "On one forearm, stack the hips and shoulders. Lift hips until the body is a straight line. Drop to the knee as a regression.",
   "notes": "",
-  "default_reps": null,
-  "default_seconds": 30,
-  "default_rest": 30,
+  "defaultReps": null,
+  "defaultSeconds": 30,
+  "defaultRest": 30,
   "tags": [],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "bw-dead-bug",
@@ -233,14 +233,14 @@
   "primary": "core",
   "secondary": [],
   "difficulty": "beginner",
-  "set_type": "reps",
+  "setType": "reps",
   "description": "On your back, arms reaching up, knees over hips. Extend opposite arm and leg slowly while pressing low back into the floor. Alternate.",
   "notes": "Anti-extension core work that respects the lower back.",
-  "default_reps": 10,
-  "default_seconds": null,
-  "default_rest": 30,
+  "defaultReps": 10,
+  "defaultSeconds": null,
+  "defaultRest": 30,
   "tags": [],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "bw-bird-dog",
@@ -252,14 +252,14 @@
    "back"
   ],
   "difficulty": "beginner",
-  "set_type": "reps-each-side",
+  "setType": "reps-each-side",
   "description": "On hands and knees, extend opposite arm and leg without rotating the hips. Pause, return with control.",
   "notes": "",
-  "default_reps": 10,
-  "default_seconds": null,
-  "default_rest": 30,
+  "defaultReps": 10,
+  "defaultSeconds": null,
+  "defaultRest": 30,
   "tags": [],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "bw-hollow-hold",
@@ -268,14 +268,14 @@
   "primary": "core",
   "secondary": [],
   "difficulty": "intermediate",
-  "set_type": "time",
+  "setType": "time",
   "description": "On your back, lower back pressed to the floor, arms overhead, legs straight and low. Keep a crescent shape.",
   "notes": "",
-  "default_reps": null,
-  "default_seconds": 25,
-  "default_rest": 45,
+  "defaultReps": null,
+  "defaultSeconds": 25,
+  "defaultRest": 45,
   "tags": [],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "bw-superman",
@@ -287,14 +287,14 @@
    "posterior-chain"
   ],
   "difficulty": "beginner",
-  "set_type": "time",
+  "setType": "time",
   "description": "Lie face down, arms overhead. Lift arms, chest, and legs off the floor and hold.",
   "notes": "",
-  "default_reps": null,
-  "default_seconds": 20,
-  "default_rest": 30,
+  "defaultReps": null,
+  "defaultSeconds": 20,
+  "defaultRest": 30,
   "tags": [],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "bw-wall-sit",
@@ -303,14 +303,14 @@
   "primary": "legs",
   "secondary": [],
   "difficulty": "beginner",
-  "set_type": "time",
+  "setType": "time",
   "description": "Back flat against a wall, thighs parallel to the floor, knees over ankles.",
   "notes": "",
-  "default_reps": null,
-  "default_seconds": 45,
-  "default_rest": 45,
+  "defaultReps": null,
+  "defaultSeconds": 45,
+  "defaultRest": 45,
   "tags": [],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "bw-calf-raise",
@@ -319,14 +319,14 @@
   "primary": "legs",
   "secondary": [],
   "difficulty": "beginner",
-  "set_type": "reps",
+  "setType": "reps",
   "description": "Rise onto the balls of the feet, pause at the top, lower under control. Elevate the toes on a step for more range.",
   "notes": "",
-  "default_reps": 20,
-  "default_seconds": null,
-  "default_rest": 30,
+  "defaultReps": 20,
+  "defaultSeconds": null,
+  "defaultRest": 30,
   "tags": [],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "bw-mountain-climber",
@@ -338,14 +338,14 @@
    "full-body"
   ],
   "difficulty": "beginner",
-  "set_type": "time",
+  "setType": "time",
   "description": "From a push-up position, drive knees alternately toward the chest, keeping hips low and shoulders over the wrists.",
   "notes": "",
-  "default_reps": null,
-  "default_seconds": 30,
-  "default_rest": 30,
+  "defaultReps": null,
+  "defaultSeconds": 30,
+  "defaultRest": 30,
   "tags": [],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "bw-inchworm",
@@ -357,14 +357,14 @@
    "shoulders"
   ],
   "difficulty": "beginner",
-  "set_type": "reps",
+  "setType": "reps",
   "description": "Hinge at the hips, walk the hands out to a plank, pause, walk the feet back toward the hands.",
   "notes": "Fantastic dynamic warm-up.",
-  "default_reps": 8,
-  "default_seconds": null,
-  "default_rest": 30,
+  "defaultReps": 8,
+  "defaultSeconds": null,
+  "defaultRest": 30,
   "tags": [],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "kb-goblet-squat",
@@ -376,14 +376,14 @@
    "core"
   ],
   "difficulty": "beginner",
-  "set_type": "reps",
+  "setType": "reps",
   "description": "Hold a kettlebell at chest height by the horns. Sit between the hips, knees tracking over toes, chest tall.",
   "notes": "One of the best lower-body starting points for adults returning to training.",
-  "default_reps": 10,
-  "default_seconds": null,
-  "default_rest": 75,
+  "defaultReps": 10,
+  "defaultSeconds": null,
+  "defaultRest": 75,
   "tags": [],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "kb-deadlift",
@@ -395,14 +395,14 @@
    "back"
   ],
   "difficulty": "beginner",
-  "set_type": "reps",
+  "setType": "reps",
   "description": "Kettlebell between the feet. Hinge at the hips, soft knees, flat back. Drive through the floor to stand tall, squeezing glutes at the top.",
   "notes": "",
-  "default_reps": 10,
-  "default_seconds": null,
-  "default_rest": 75,
+  "defaultReps": 10,
+  "defaultSeconds": null,
+  "defaultRest": 75,
   "tags": [],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "kb-swing",
@@ -414,14 +414,14 @@
    "core"
   ],
   "difficulty": "intermediate",
-  "set_type": "reps",
+  "setType": "reps",
   "description": "Explosive hip hinge. Hike the bell between the thighs, snap the hips forward, letting the arms float the bell to chest height. It's a hinge, not a squat.",
   "notes": "Cardio and posterior-chain strength in one. Prioritize hinge mechanics over volume.",
-  "default_reps": 15,
-  "default_seconds": null,
-  "default_rest": 60,
+  "defaultReps": 15,
+  "defaultSeconds": null,
+  "defaultRest": 60,
   "tags": [],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "kb-single-arm-swing",
@@ -433,14 +433,14 @@
    "shoulders"
   ],
   "difficulty": "intermediate",
-  "set_type": "reps-each-side",
+  "setType": "reps-each-side",
   "description": "Same swing mechanics, one hand. Resist rotation - the core has to work to keep the torso square.",
   "notes": "",
-  "default_reps": 10,
-  "default_seconds": null,
-  "default_rest": 60,
+  "defaultReps": 10,
+  "defaultSeconds": null,
+  "defaultRest": 60,
   "tags": [],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "kb-clean",
@@ -452,14 +452,14 @@
    "shoulders"
   ],
   "difficulty": "advanced",
-  "set_type": "reps-each-side",
+  "setType": "reps-each-side",
   "description": "From a swing, guide the bell around the forearm into the rack position. Elbow tucked, bell resting on the forearm, not banging the wrist.",
   "notes": "",
-  "default_reps": 8,
-  "default_seconds": null,
-  "default_rest": 75,
+  "defaultReps": 8,
+  "defaultSeconds": null,
+  "defaultRest": 75,
   "tags": [],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "kb-press",
@@ -471,14 +471,14 @@
    "core"
   ],
   "difficulty": "intermediate",
-  "set_type": "reps-each-side",
+  "setType": "reps-each-side",
   "description": "From the rack, press overhead until the biceps is by the ear. Full lockout. Squeeze glutes, keep ribs down.",
   "notes": "",
-  "default_reps": 6,
-  "default_seconds": null,
-  "default_rest": 75,
+  "defaultReps": 6,
+  "defaultSeconds": null,
+  "defaultRest": 75,
   "tags": [],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "kb-snatch",
@@ -490,14 +490,14 @@
    "posterior-chain"
   ],
   "difficulty": "advanced",
-  "set_type": "reps-each-side",
+  "setType": "reps-each-side",
   "description": "One motion from the hike to overhead. Punch through the bell at the top to avoid banging the wrist.",
   "notes": "Skip unless shoulder mobility is strong and swing mechanics are dialled in.",
-  "default_reps": 8,
-  "default_seconds": null,
-  "default_rest": 90,
+  "defaultReps": 8,
+  "defaultSeconds": null,
+  "defaultRest": 90,
   "tags": [],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "kb-turkish-getup",
@@ -509,14 +509,14 @@
    "shoulders"
   ],
   "difficulty": "advanced",
-  "set_type": "reps-each-side",
+  "setType": "reps-each-side",
   "description": "Seven positions from lying to standing while keeping a kettlebell locked out overhead. Move slowly, eyes on the bell.",
   "notes": "Worth practicing light - it's a full-body diagnostic of stability and mobility.",
-  "default_reps": 3,
-  "default_seconds": null,
-  "default_rest": 90,
+  "defaultReps": 3,
+  "defaultSeconds": null,
+  "defaultRest": 90,
   "tags": [],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "kb-farmer-carry",
@@ -528,14 +528,14 @@
    "back"
   ],
   "difficulty": "beginner",
-  "set_type": "time",
+  "setType": "time",
   "description": "Hold a kettlebell in each hand (or one for a suitcase carry). Walk tall, shoulders packed, ribs down.",
   "notes": "",
-  "default_reps": null,
-  "default_seconds": 40,
-  "default_rest": 60,
+  "defaultReps": null,
+  "defaultSeconds": 40,
+  "defaultRest": 60,
   "tags": [],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "kb-row",
@@ -546,14 +546,14 @@
    "arms"
   ],
   "difficulty": "beginner",
-  "set_type": "reps-each-side",
+  "setType": "reps-each-side",
   "description": "Hinge at the hips, flat back. Row the bell to the hip, squeeze the shoulder blade. Lower under control.",
   "notes": "",
-  "default_reps": 10,
-  "default_seconds": null,
-  "default_rest": 60,
+  "defaultReps": 10,
+  "defaultSeconds": null,
+  "defaultRest": 60,
   "tags": [],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "kb-halo",
@@ -564,14 +564,14 @@
    "core"
   ],
   "difficulty": "beginner",
-  "set_type": "reps",
+  "setType": "reps",
   "description": "Hold the bell by the horns upside-down at chest height. Circle it slowly around the head, hugging close, alternate directions.",
   "notes": "Gentle shoulder prep that most 40-somethings tolerate well.",
-  "default_reps": 10,
-  "default_seconds": null,
-  "default_rest": 30,
+  "defaultReps": 10,
+  "defaultSeconds": null,
+  "defaultRest": 30,
   "tags": [],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "kb-windmill",
@@ -583,14 +583,14 @@
    "posterior-chain"
   ],
   "difficulty": "intermediate",
-  "set_type": "reps-each-side",
+  "setType": "reps-each-side",
   "description": "Bell locked out overhead, eyes on the bell. Push the same-side hip out and hinge down, opposite hand reaching to the floor.",
   "notes": "",
-  "default_reps": 5,
-  "default_seconds": null,
-  "default_rest": 60,
+  "defaultReps": 5,
+  "defaultSeconds": null,
+  "defaultRest": 60,
   "tags": [],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "kb-thruster",
@@ -602,14 +602,14 @@
    "shoulders"
   ],
   "difficulty": "intermediate",
-  "set_type": "reps",
+  "setType": "reps",
   "description": "Front-rack two kettlebells or a goblet. Squat, and as you drive up, press overhead using the momentum.",
   "notes": "",
-  "default_reps": 8,
-  "default_seconds": null,
-  "default_rest": 75,
+  "defaultReps": 8,
+  "defaultSeconds": null,
+  "defaultRest": 75,
   "tags": [],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "kb-goblet-reverse-lunge",
@@ -621,14 +621,14 @@
    "core"
   ],
   "difficulty": "intermediate",
-  "set_type": "reps-each-side",
+  "setType": "reps-each-side",
   "description": "Hold a kettlebell at the chest. Step back into a lunge, driving through the front heel to return.",
   "notes": "",
-  "default_reps": 8,
-  "default_seconds": null,
-  "default_rest": 75,
+  "defaultReps": 8,
+  "defaultSeconds": null,
+  "defaultRest": 75,
   "tags": [],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "kb-figure-8",
@@ -639,14 +639,14 @@
    "full-body"
   ],
   "difficulty": "beginner",
-  "set_type": "time",
+  "setType": "time",
   "description": "Stand in a quarter-squat and pass the bell under and around the legs in a figure-8 pattern, keeping the spine neutral.",
   "notes": "",
-  "default_reps": null,
-  "default_seconds": 30,
-  "default_rest": 30,
+  "defaultReps": null,
+  "defaultSeconds": 30,
+  "defaultRest": 30,
   "tags": [],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "kb-front-squat",
@@ -658,16 +658,16 @@
    "upper-back"
   ],
   "difficulty": "intermediate",
-  "set_type": "reps",
+  "setType": "reps",
   "description": "Clean the bell to the rack: handle in palm, bell resting on the forearm, elbow tucked. Sit between the hips with a tall chest, knees tracking over toes, then drive up through the whole foot.",
   "notes": "Keep the rack tight; start with a goblet squat if the rack position is uncomfortable.",
-  "default_reps": 8,
-  "default_seconds": null,
-  "default_rest": 75,
+  "defaultReps": 8,
+  "defaultSeconds": null,
+  "defaultRest": 75,
   "tags": [
    "squat"
   ],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "kb-suitcase-deadlift",
@@ -679,17 +679,17 @@
    "grip"
   ],
   "difficulty": "beginner",
-  "set_type": "reps",
+  "setType": "reps",
   "description": "Bell beside one foot. Hinge and grip it, brace the trunk so you do not lean, and stand tall. Lower with control and switch sides each set.",
   "notes": "Excellent anti-lean core work and a gentle introduction to loaded hinging.",
-  "default_reps": 8,
-  "default_seconds": null,
-  "default_rest": 60,
+  "defaultReps": 8,
+  "defaultSeconds": null,
+  "defaultRest": 60,
   "tags": [
    "hinge",
    "anti-lateral-flexion"
   ],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "kb-high-pull",
@@ -701,18 +701,18 @@
    "glutes"
   ],
   "difficulty": "intermediate",
-  "set_type": "reps",
+  "setType": "reps",
   "description": "Start like a one-arm swing. As the hips snap, pull the elbow back and high, keeping the bell close, then let it return into the backswing.",
   "notes": "The bridge between the swing and the snatch. Keep the shoulder packed.",
-  "default_reps": 10,
-  "default_seconds": null,
-  "default_rest": 60,
+  "defaultReps": 10,
+  "defaultSeconds": null,
+  "defaultRest": 60,
   "tags": [
    "hinge",
    "pull",
    "power"
   ],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "kb-rack-carry",
@@ -724,16 +724,16 @@
    "grip"
   ],
   "difficulty": "beginner",
-  "set_type": "time",
+  "setType": "time",
   "description": "Clean one or two bells to the rack and walk tall with short, quiet steps. Breathe behind the brace.",
   "notes": "Swap sides each round when using one bell.",
-  "default_reps": null,
-  "default_seconds": 40,
-  "default_rest": 60,
+  "defaultReps": null,
+  "defaultSeconds": 40,
+  "defaultRest": 60,
   "tags": [
    "carry"
   ],
-  "kid_friendly": false
+  "kidFriendly": false
  },
  {
   "id": "kb-swing-light",
@@ -745,16 +745,16 @@
    "core"
   ],
   "difficulty": "beginner",
-  "set_type": "reps",
+  "setType": "reps",
   "description": "Same hinge pattern as an adult swing with a very light bell (4-6 kg). Focus on snapping the hips and standing tall like a plank at the top.",
   "notes": "Teens and older kids only, with an adult coaching. Stop at the first sign of a rounded back.",
-  "default_reps": 10,
-  "default_seconds": null,
-  "default_rest": 45,
+  "defaultReps": 10,
+  "defaultSeconds": null,
+  "defaultRest": 45,
   "tags": [
    "hinge"
   ],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "bw-bear-crawl",
@@ -766,17 +766,17 @@
    "legs"
   ],
   "difficulty": "beginner",
-  "set_type": "time",
+  "setType": "time",
   "description": "Hands under shoulders, knees under hips and hovering an inch off the floor. Crawl forward moving opposite hand and foot together, keeping the back flat.",
   "notes": "Kids love racing this one. Go backwards for a challenge.",
-  "default_reps": null,
-  "default_seconds": 30,
-  "default_rest": 30,
+  "defaultReps": null,
+  "defaultSeconds": 30,
+  "defaultRest": 30,
   "tags": [
    "crawl",
    "locomotion"
   ],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "bw-jumping-jack",
@@ -787,16 +787,16 @@
    "calves"
   ],
   "difficulty": "beginner",
-  "set_type": "time",
+  "setType": "time",
   "description": "Jump the feet wide while raising the arms overhead, then jump back together. Land softly on the balls of the feet.",
   "notes": "Swap for step-jacks for a no-impact version.",
-  "default_reps": null,
-  "default_seconds": 30,
-  "default_rest": 20,
+  "defaultReps": null,
+  "defaultSeconds": 30,
+  "defaultRest": 20,
   "tags": [
    "conditioning"
   ],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "bw-crab-walk",
@@ -809,17 +809,17 @@
    "core"
   ],
   "difficulty": "beginner",
-  "set_type": "time",
+  "setType": "time",
   "description": "Sit with hands behind you and feet flat, lift the hips, and walk on hands and feet. Keep the hips up.",
   "notes": "Great shoulder mobility for kids and adults alike.",
-  "default_reps": null,
-  "default_seconds": 30,
-  "default_rest": 30,
+  "defaultReps": null,
+  "defaultSeconds": 30,
+  "defaultRest": 30,
   "tags": [
    "crawl",
    "locomotion"
   ],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "bw-frog-jump",
@@ -830,17 +830,17 @@
    "glutes"
   ],
   "difficulty": "beginner",
-  "set_type": "reps",
+  "setType": "reps",
   "description": "Squat low with hands near the floor, then jump forward and land softly back in the squat.",
   "notes": "Count landings, not just jumps. Quiet feet means good control.",
-  "default_reps": 8,
-  "default_seconds": null,
-  "default_rest": 45,
+  "defaultReps": 8,
+  "defaultSeconds": null,
+  "defaultRest": 45,
   "tags": [
    "jump",
    "squat"
   ],
-  "kid_friendly": true
+  "kidFriendly": true
  },
  {
   "id": "bw-skater",
@@ -852,16 +852,304 @@
    "calves"
   ],
   "difficulty": "beginner",
-  "set_type": "reps",
+  "setType": "reps",
   "description": "Hop sideways from one foot to the other, landing softly with a slight knee bend and the free foot sweeping behind.",
   "notes": "Shorten the hop to make it easier.",
-  "default_reps": 12,
-  "default_seconds": null,
-  "default_rest": 30,
+  "defaultReps": 12,
+  "defaultSeconds": null,
+  "defaultRest": 30,
   "tags": [
    "jump",
    "lateral"
   ],
-  "kid_friendly": true
+  "kidFriendly": true
+ },
+ {
+  "id": "bike-warmup",
+  "name": "Warm-up spin",
+  "equipment": "bike",
+  "primary": "legs",
+  "secondary": [
+   "cardio"
+  ],
+  "difficulty": "beginner",
+  "setType": "time",
+  "description": "Start very easy and build a little every few minutes. Finish the warm-up at a steady, comfortable effort.",
+  "notes": "Effort 3 out of 10. Keep the cadence around 85 to 95 turns a minute.",
+  "defaultReps": null,
+  "defaultSeconds": 600,
+  "defaultRest": null,
+  "tags": [
+   "warm-up"
+  ],
+  "kidFriendly": false
+ },
+ {
+  "id": "bike-spinup",
+  "name": "Cadence spin-up",
+  "equipment": "bike",
+  "primary": "legs",
+  "secondary": [
+   "cardio"
+  ],
+  "difficulty": "beginner",
+  "setType": "time",
+  "description": "Keep the effort light and raise your pedalling speed as high as you can stay smooth, without bouncing in the saddle.",
+  "notes": "Light gear. Aim for 110 or more turns a minute.",
+  "defaultReps": null,
+  "defaultSeconds": 30,
+  "defaultRest": null,
+  "tags": [
+   "skill",
+   "cadence"
+  ],
+  "kidFriendly": false
+ },
+ {
+  "id": "bike-recovery",
+  "name": "Recovery spin · Zone 1",
+  "equipment": "bike",
+  "primary": "legs",
+  "secondary": [
+   "cardio"
+  ],
+  "difficulty": "beginner",
+  "setType": "time",
+  "description": "Very easy riding that helps the legs recover. You should be able to sing.",
+  "notes": "Effort 1 to 2 out of 10. Under about 60% of your maximum heart rate.",
+  "defaultReps": null,
+  "defaultSeconds": 1800,
+  "defaultRest": null,
+  "tags": [
+   "zone-1",
+   "recovery"
+  ],
+  "kidFriendly": false
+ },
+ {
+  "id": "bike-endurance",
+  "name": "Endurance · Zone 2",
+  "equipment": "bike",
+  "primary": "legs",
+  "secondary": [
+   "cardio"
+  ],
+  "difficulty": "beginner",
+  "setType": "time",
+  "description": "Steady, all-day pace. You can hold a full conversation. This builds your aerobic base.",
+  "notes": "Effort 3 to 4 out of 10. About 60 to 75% of maximum heart rate.",
+  "defaultReps": null,
+  "defaultSeconds": 2700,
+  "defaultRest": null,
+  "tags": [
+   "zone-2",
+   "endurance"
+  ],
+  "kidFriendly": false
+ },
+ {
+  "id": "bike-tempo",
+  "name": "Tempo · Zone 3",
+  "equipment": "bike",
+  "primary": "legs",
+  "secondary": [
+   "cardio"
+  ],
+  "difficulty": "beginner",
+  "setType": "time",
+  "description": "Comfortably hard, steady riding. You can speak in short sentences.",
+  "notes": "Effort 5 to 6 out of 10. About 75 to 85% of maximum heart rate.",
+  "defaultReps": null,
+  "defaultSeconds": 1200,
+  "defaultRest": null,
+  "tags": [
+   "zone-3"
+  ],
+  "kidFriendly": false
+ },
+ {
+  "id": "bike-sweetspot",
+  "name": "Sweet spot",
+  "equipment": "bike",
+  "primary": "legs",
+  "secondary": [
+   "cardio"
+  ],
+  "difficulty": "beginner",
+  "setType": "time",
+  "description": "Just under threshold: hard but sustainable for 10 to 20 minutes. Big fitness gains for the time spent.",
+  "notes": "Effort 6 to 7 out of 10. About 88 to 94% of FTP, if you use a power meter.",
+  "defaultReps": null,
+  "defaultSeconds": 720,
+  "defaultRest": null,
+  "tags": [
+   "zone-3",
+   "zone-4",
+   "threshold"
+  ],
+  "kidFriendly": false
+ },
+ {
+  "id": "bike-threshold",
+  "name": "Threshold · Zone 4",
+  "equipment": "bike",
+  "primary": "legs",
+  "secondary": [
+   "cardio"
+  ],
+  "difficulty": "intermediate",
+  "setType": "time",
+  "description": "The hardest effort you could hold for about an hour. Breathing is heavy and talking is difficult.",
+  "notes": "Effort 7 to 8 out of 10. About 95 to 105% of FTP.",
+  "defaultReps": null,
+  "defaultSeconds": 1200,
+  "defaultRest": null,
+  "tags": [
+   "zone-4",
+   "threshold"
+  ],
+  "kidFriendly": false
+ },
+ {
+  "id": "bike-vo2",
+  "name": "VO2 max · Zone 5",
+  "equipment": "bike",
+  "primary": "legs",
+  "secondary": [
+   "cardio"
+  ],
+  "difficulty": "intermediate",
+  "setType": "time",
+  "description": "Very hard effort you can hold for a few minutes at most. Ride it evenly; do not start with a sprint.",
+  "notes": "Effort 9 out of 10. About 106 to 120% of FTP.",
+  "defaultReps": null,
+  "defaultSeconds": 180,
+  "defaultRest": null,
+  "tags": [
+   "zone-5",
+   "hiit"
+  ],
+  "kidFriendly": false
+ },
+ {
+  "id": "bike-sprint",
+  "name": "All-out sprint",
+  "equipment": "bike",
+  "primary": "legs",
+  "secondary": [
+   "cardio"
+  ],
+  "difficulty": "intermediate",
+  "setType": "time",
+  "description": "Maximum effort. Stand up if it helps, and keep pushing until the timer ends.",
+  "notes": "Effort 10 out of 10. Pick a gear that lets you spin fast.",
+  "defaultReps": null,
+  "defaultSeconds": 20,
+  "defaultRest": null,
+  "tags": [
+   "sprint",
+   "hiit"
+  ],
+  "kidFriendly": false
+ },
+ {
+  "id": "bike-easy",
+  "name": "Easy spin",
+  "equipment": "bike",
+  "primary": "legs",
+  "secondary": [
+   "cardio"
+  ],
+  "difficulty": "beginner",
+  "setType": "time",
+  "description": "Easy pedalling between efforts so you are ready for the next one.",
+  "notes": "Effort 2 out of 10. Keep the legs turning.",
+  "defaultReps": null,
+  "defaultSeconds": 300,
+  "defaultRest": null,
+  "tags": [
+   "recovery"
+  ],
+  "kidFriendly": false
+ },
+ {
+  "id": "bike-climb",
+  "name": "Seated climb",
+  "equipment": "bike",
+  "primary": "legs",
+  "secondary": [
+   "cardio"
+  ],
+  "difficulty": "intermediate",
+  "setType": "time",
+  "description": "A hard, steady effort uphill or in a heavy gear, staying seated with a low cadence. Builds leg strength on the bike.",
+  "notes": "Effort 7 to 8 out of 10. Cadence 60 to 70 turns a minute. Keep the upper body relaxed.",
+  "defaultReps": null,
+  "defaultSeconds": 240,
+  "defaultRest": null,
+  "tags": [
+   "strength",
+   "climb"
+  ],
+  "kidFriendly": false
+ },
+ {
+  "id": "bike-cooldown",
+  "name": "Cool-down spin",
+  "equipment": "bike",
+  "primary": "legs",
+  "secondary": [
+   "cardio"
+  ],
+  "difficulty": "beginner",
+  "setType": "time",
+  "description": "Ease off gradually and let your heart rate settle.",
+  "notes": "Effort 2 out of 10.",
+  "defaultReps": null,
+  "defaultSeconds": 600,
+  "defaultRest": null,
+  "tags": [
+   "cool-down"
+  ],
+  "kidFriendly": false
+ },
+ {
+  "id": "bike-family",
+  "name": "Easy family ride",
+  "equipment": "bike",
+  "primary": "legs",
+  "secondary": [
+   "cardio"
+  ],
+  "difficulty": "beginner",
+  "setType": "time",
+  "description": "A relaxed ride together at the pace of the slowest rider. Bike paths, parks or quiet streets.",
+  "notes": "Helmets on. Stop for snacks and photos.",
+  "defaultReps": null,
+  "defaultSeconds": 2700,
+  "defaultRest": null,
+  "tags": [
+   "family",
+   "zone-1"
+  ],
+  "kidFriendly": true
+ },
+ {
+  "id": "rest-day",
+  "name": "Rest and recover",
+  "equipment": "none",
+  "primary": "recovery",
+  "secondary": [],
+  "difficulty": "beginner",
+  "setType": "time",
+  "description": "No training today. A walk, gentle stretching or a foam roller session is fine, but nothing hard.",
+  "notes": "Sleep well, eat well and drink plenty of water. Rest is when fitness is built.",
+  "defaultReps": null,
+  "defaultSeconds": 600,
+  "defaultRest": null,
+  "tags": [
+   "rest"
+  ],
+  "kidFriendly": true
  }
 ]
