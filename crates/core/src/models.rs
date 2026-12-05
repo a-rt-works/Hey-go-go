@@ -210,7 +210,7 @@ pub struct Workout {
     pub id: String,
     pub name: String,
     pub description: String,
-    /// kettlebell | cycling
+    /// kettlebell | cycling | pilates
     pub sport: String,
     /// strength | conditioning | mobility | skill | kids | mixed | hiit | endurance | threshold | recovery | rest
     pub focus: String,

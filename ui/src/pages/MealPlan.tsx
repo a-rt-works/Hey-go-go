@@ -7,9 +7,9 @@ import { Avatar, PageHeader, attempt, navigate, useApp, useData } from "../ui";
 import { SLOTS, SLOT_EMOJI, SLOT_LABEL, addDays, dayLabel, dayName, parseDate, today, weekDays, weekStart } from "../util";
 import { recipeEmoji } from "./Recipes";
 
-interface Editing { entry: Partial<MealPlanEntry>; date: string; slot: Slot }
+export interface Editing { entry: Partial<MealPlanEntry>; date: string; slot: Slot }
 
-function PlanModal({ editing, recipes, onClose }: { editing: Editing | null; recipes: Recipe[]; onClose: (changed: boolean) => void }) {
+export function PlanModal({ editing, recipes, onClose }: { editing: Editing | null; recipes: Recipe[]; onClose: (changed: boolean) => void }) {
   const { members } = useApp();
   const e = editing?.entry ?? {};
   const [q, setQ] = useState("");
@@ -151,7 +151,11 @@ export default function MealPlan() {
                       </Group>
                       {entries.map((e) => (
                         <Group key={e.id} gap={6} wrap="nowrap" mt={4}
-                          onClick={(ev) => { ev.stopPropagation(); setEditing({ entry: e, date: d, slot }); }}>
+                          onClick={(ev) => {
+                            ev.stopPropagation();
+                            if (e.recipeId) navigate(`/recipes/${e.recipeId}?plan=${e.id}&date=${d}`);
+                            else setEditing({ entry: e, date: d, slot });
+                          }}>
                           {e.recipeImage ? <MAvatar src={e.recipeImage} radius="sm" size={26} /> : <Text fz={16}>{e.recipeId ? recipeEmoji({ tags: [], title: e.recipeTitle ?? "" }) : "📝"}</Text>}
                           <Text fz={13} fw={650} lh={1.25} lineClamp={2} style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{e.recipeTitle ?? e.title}</Text>
                           {e.memberIds.length > 0 && (

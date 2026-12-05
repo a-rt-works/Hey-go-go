@@ -40,7 +40,7 @@ export interface Block {
   items: BlockItem[]; notes: string;
 }
 export interface Workout {
-  id: string; name: string; description: string; sport: "kettlebell" | "cycling"; focus: string; level: string; estMinutes: number;
+  id: string; name: string; description: string; sport: "kettlebell" | "cycling" | "pilates"; focus: string; level: string; estMinutes: number;
   kidFriendly: boolean; blocks: Block[]; builtin: boolean;
 }
 export interface ScheduleEntry {

@@ -1,55 +1,76 @@
 # Hey Go Go
 
-A family food, diet and kettlebell training app.
-It is built in Rust with a SQLite database.
-It runs as a macOS app today, and it is ready for iOS and Android.
+A family app for food, meal plans and training.
+It covers kettlebells, cycling and Pilates.
+It is built in Rust with a SQLite database, and it runs as a macOS app.
+The code is ready for iOS and Android.
+
+Your data stays on your own devices. There are no accounts and no tracking.
 
 ![Today](docs/screenshots/01-today.png)
 
 ## Features
 
-**Food**
-- **Recipes**: 16 family recipes are included. You can scale servings, tick off ingredients and use cook mode.
+### Food
+- **Recipes**: The app comes with 16 family recipes. You can scale servings, tick off ingredients and use a full-screen cook mode.
 - **Import from a link**: Paste a recipe URL. The app reads the recipe data that most recipe sites publish.
-  With an Anthropic API key, Claude cleans up the recipe and estimates nutrition. Claude can also read pasted text.
-- **Meal planner**: Plan a week of breakfast, lunch, dinner and snacks. Copy last week with one click.
-- **Shopping list**: The app builds the list from the meal plan, merges amounts and groups items by aisle.
-- **Food log**: Log a planned meal, a recipe or a quick entry. Track calories, protein, carbs, fat and body weight.
+- **AI import with Claude**: Claude tidies up imported recipes and estimates nutrition. It can also read pasted text. You choose how the app reaches Claude:
+  - **Claude Code on this Mac**: The app runs the `claude` command in the background and uses your Claude sign-in. You need no API key. If a site blocks the download, Claude Code reads the page itself.
+  - **Anthropic API key**: Paste a key from the Anthropic Console.
+- **Meal planner**: Plan breakfast, lunch, dinner and snacks for each day of the week. Click a planned meal to open its recipe. From there you can change the meal for that slot.
+- **Shopping list**: The app builds the list from the meal plan, merges amounts and groups items by store section.
+- **Food log**: Log a planned meal, a recipe or a quick entry. Track calories, protein, carbs, fat and body weight for each person.
 
-**Fitness (kettlebells)**
-- **Plan generator**: The app builds a 4-week kettlebell plan for each person. Plans differ for beginners, intermediates and kids.
-- **Workout library**: 13 built-in workouts and 45 exercises. You can edit them or create your own.
-- **Workout runner**: A full-screen timer with large text. It handles sets, rest, EMOM, AMRAP and intervals.
-  It names the bell weight for each person.
+### Training
+- **Kettlebells**: 13 built-in workouts for adults and kids, from strength to swing conditioning and mobility.
+- **Cycling**: 13 built-in workouts:
+  - HIIT: 30/30s, Tabata sprints and VO2 max intervals
+  - Threshold and sweet spot efforts
+  - Endurance, tempo and long distance rides
+  - Hill repeats and cadence drills
+  - Recovery spins, a family bike ride and a rest day
+- **Pilates**: A Pilates session you can schedule and log. Set the minutes to match your class.
+- **Plan builder**: The app builds a plan of up to 8 weeks for each person. You choose kettlebells, cycling or both, plus experience level and days per week. You can also add rest days.
+- **Workout timer**: A full-screen timer with large text you can read from across the room. It handles sets, rest, EMOM, AMRAP and intervals. It tells each person which kettlebell weight to use. You can end a workout early and still save the sets you finished.
 - **Progress**: Streaks, workouts per week, swing counts, plan completion, nutrition and weight charts.
+- **Your own workouts**: Edit any workout, or create your own for any sport.
 
-**Household**
-- Four people with their own avatars, nutrition targets and kettlebell weights.
-- No accounts and no sign-in.
+### Household
+- Each family member has their own avatar, nutrition targets and kettlebell weights. The app is built for two adults and two kids.
 - Export and restore a JSON backup.
+- Optional household server to share one database between devices.
 
 ## Screens
 
 | | |
 |---|---|
 | ![Recipes](docs/screenshots/02-recipes.png) | ![Recipe](docs/screenshots/03-recipe-detail.png) |
-| ![Meal plan](docs/screenshots/05-meal-plan.png) | ![Training](docs/screenshots/07-training.png) |
-| ![Runner](docs/screenshots/14-runner-set.png) | ![Progress](docs/screenshots/10-progress.png) |
+| ![Import](docs/screenshots/04-import.png) | ![Meal plan](docs/screenshots/05-meal-plan.png) |
+| ![Shopping list](docs/screenshots/06-shopping.png) | ![Food log](docs/screenshots/11-food-log.png) |
+| ![Training](docs/screenshots/07-training.png) | ![Workout](docs/screenshots/09-workout-detail.png) |
+| ![Workout timer](docs/screenshots/14-runner-set.png) | ![Rest timer](docs/screenshots/15-runner-rest.png) |
+| ![Progress](docs/screenshots/10-progress.png) | ![Dark mode](docs/screenshots/16-today-dark.png) |
 
-More screens, including dark mode and phone sizes, are in [docs/screenshots](docs/screenshots).
+On a phone:
+
+| | | | |
+|---|---|---|---|
+| ![Phone today](docs/screenshots/17-phone-today.png) | ![Phone meal plan](docs/screenshots/18-phone-plan.png) | ![Phone recipe](docs/screenshots/19-phone-recipe.png) | ![Phone training](docs/screenshots/20-phone-training.png) |
+
+The screenshots use a made-up demo family. All 20 screens are in [docs/screenshots](docs/screenshots).
 
 ## How it is built
 
 ```
-crates/core     hgg-core: SQLite database, all app logic, recipe import, plan generator
-crates/server   hgg-server: optional household server (HTTP) for sharing one database
+crates/core     hgg-core: SQLite database, app logic, recipe import, plan builder
+crates/server   hgg-server: optional household server (HTTP) that shares one database
 src-tauri       hey-go-go: the Tauri 2 app for macOS, iOS and Android
 ui              React + TypeScript + Mantine user interface
 ```
 
-- The UI calls one function: `api(cmd, args)`.
-- In the app, Tauri passes that call to `hgg-core` directly.
-- When a household server is set, the UI sends the same call over HTTP to `POST /api/<cmd>`.
+- The user interface calls one function: `api(cmd, args)`.
+- In the app, Tauri passes that call straight to `hgg-core`.
+- When a household server is set, the user interface sends the same call over HTTP to `POST /api/<cmd>`.
 - Every table uses UUID ids and an `updated_at` time. This prepares the data for sync between devices.
 
 ## Install on macOS
@@ -57,7 +78,7 @@ ui              React + TypeScript + Mantine user interface
 You need Rust and Node.js.
 
 ```bash
-# 1. Install tools (once)
+# 1. Install the tools (once)
 xcode-select --install
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 brew install node
@@ -65,33 +86,40 @@ brew install node
 # 2. Get the code
 git clone https://github.com/a-rt-works/Hey-go-go.git
 cd Hey-go-go
-git checkout claude/ecstatic-hamilton-r0tjpr
 
 # 3. Build the app
 cd ui
 npm install
-npm run tauri build
+npm run tauri build -- --bundles app
 ```
 
 The build puts the app in `target/release/bundle/macos/Hey Go Go.app`.
-It also puts an installer in `target/release/bundle/dmg/`.
-Drag the app into Applications.
+Drag it into your Applications folder.
+To also build a disk image installer, leave out `-- --bundles app`.
 
 The app is not signed.
-The first time, right-click the app and choose **Open**.
+The first time you open it, right-click the app and choose **Open**.
 
-To run the app while you change code, use `npm run tauri dev` from the `ui` folder.
+To work on the app with live reload, run `npm run tauri dev` from the `ui` folder.
 
 The database lives in `~/Library/Application Support/app.heygogo.family/hey-go-go.db`.
 
-## Turn on AI recipe import
+## Set up AI recipe import
 
+Open **Settings → AI recipe import** and choose one option.
+
+**Claude Code on this Mac (no API key)**
+1. Install Claude Code.
+2. Run `claude` once in Terminal and sign in.
+3. In the app, choose **Claude Code on this Mac**. The app finds the `claude` command by itself.
+4. Optional: set the model to `sonnet` for faster imports.
+
+**Anthropic API key**
 1. Create an API key in the Anthropic Console at console.anthropic.com.
-2. Open **Settings → AI recipe import** in the app.
-3. Paste the key and press **Save key**.
+2. In the app, choose **Anthropic API key**, paste the key and press **Save key**.
 
-The app stores the key in the local database. It never shows the key again.
-Without a key, link import still works for most recipe sites.
+The app stores the key in the local database and never shows it again.
+Without either option, link import still works for most recipe sites.
 
 ## Share data between devices (household server)
 
@@ -106,7 +134,7 @@ Then open **Settings → Sync between devices** on each device.
 Enter the server address, for example `http://192.168.1.20:8787`.
 Phones can also open that address in a browser.
 
-The server has no sign-in. Only run it on a home network or behind a private network such as Tailscale.
+The server has no sign-in. Only run it on your home network, or on a private network such as Tailscale.
 
 ## iOS and Android
 
@@ -120,19 +148,25 @@ npx tauri android init    # needs Android Studio and the NDK
 npx tauri android dev
 ```
 
-Each phone keeps its own database. Point phones at the household server to share one database.
+Each phone keeps its own database. To share one database, point the phones at the household server.
 
 ## Roadmap
 
-- Sync that merges changes from offline devices, using the `updated_at` times.
-- An optional low-cost cloud host for the household server.
+- Sync that merges changes from offline devices. Each family would keep its data in its own free cloud account, such as Cloudflare.
+- Pairing new devices with a QR code.
+- Apple Health and Android Health Connect: read weight and workouts, and write finished workouts and meals.
 - Recipe photos from the phone camera.
 
 ## Development
 
 ```bash
-cargo test -p hgg-core           # core tests
-cd ui && npx tsc --noEmit        # type check
-cargo run -p hgg-server          # API on http://localhost:8787
-cd ui && npm run dev             # UI on http://localhost:1420 (calls the server above)
+cargo test -p hgg-core                                  # core tests
+cargo test -p hgg-core -- --ignored claude_code         # live test with the claude command
+cd ui && npx tsc --noEmit                               # type check
+cargo run -p hgg-server                                 # API on http://localhost:8787
+cd ui && npm run dev                                    # web UI on http://localhost:1420
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).

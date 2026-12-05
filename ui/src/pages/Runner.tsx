@@ -219,8 +219,8 @@ export default function Runner({ workoutId }: { workoutId: string }) {
           <>
             <Text fz={64}>{sportIcon(workout.sport)}</Text>
             <div className="hgg-ex-name">Ready, {member.name}?</div>
-            {workout.sport === "cycling"
-              ? <div className="hgg-ex-meta">{Math.round(steps.reduce((t, s) => t + (s.type === "rest" ? s.seconds : s.type === "work" ? s.seconds ?? 0 : 0), 0) / 60)} minutes on the bike. Water bottle ready?</div>
+            {workout.sport === "cycling" || workout.sport === "pilates"
+              ? <div className="hgg-ex-meta">{Math.round(steps.reduce((t, s) => t + (s.type === "rest" ? s.seconds : s.type === "work" ? s.seconds ?? 0 : 0), 0) / 60)} minutes{workout.sport === "cycling" ? " on the bike. Water bottle ready?" : " on the mat."}</div>
               : <div className="hgg-ex-meta">Bells today: light {kgLabel(member.kbLight, settings)} · medium {kgLabel(member.kbMedium, settings)} · heavy {kgLabel(member.kbHeavy, settings)}</div>}
             <Button size="xl" radius="xl" h={84} px={48} fz={26} leftSection={<IconPlayerPlayFilled size={28} />} onClick={() => { beep(880, 150); setI(0); }}>Let's go</Button>
           </>

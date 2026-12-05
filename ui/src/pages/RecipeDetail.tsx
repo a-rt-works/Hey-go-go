@@ -1,16 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  ActionIcon, Anchor, Badge, Box, Button, Card, Grid, Group, Menu, Modal, NumberInput, Select, SimpleGrid, Skeleton, Stack, Text, Title,
+  ActionIcon, Alert, Anchor, Badge, Box, Button, Card, Grid, Group, Menu, Modal, NumberInput, Select, SimpleGrid, Skeleton, Stack, Text, Title,
 } from "@mantine/core";
 import { DateInput } from "./DateInput";
 import {
-  IconArrowLeft, IconCalendarPlus, IconChefHat, IconChevronLeft, IconChevronRight, IconDots, IconExternalLink, IconHeart, IconHeartFilled,
+  IconArrowLeft, IconCalendar, IconCalendarPlus, IconChefHat, IconChevronLeft, IconChevronRight, IconDots, IconExternalLink, IconHeart, IconHeartFilled,
   IconMinus, IconPencil, IconPlus, IconSparkles, IconToolsKitchen2, IconTrash, IconX,
 } from "@tabler/icons-react";
 import { call } from "../api";
-import type { Ingredient, Recipe, Slot } from "../types";
-import { Avatar, ask, attempt, navigate, useApp, useData } from "../ui";
-import { SLOTS, SLOT_LABEL, formatQty, round, today } from "../util";
+import type { Ingredient, MealPlanEntry, Recipe, Slot } from "../types";
+import { Avatar, ask, attempt, navigate, query, useApp, useData } from "../ui";
+import { SLOTS, SLOT_EMOJI, SLOT_LABEL, dayLabel, formatQty, round, today } from "../util";
+import { PlanModal } from "./MealPlan";
 import { recipeEmoji } from "./Recipes";
 
 function ingText(i: Ingredient, scale: number) {
@@ -109,8 +110,55 @@ function LogModal({ recipe, opened, onClose }: { recipe: Recipe; opened: boolean
   );
 }
 
+/** Shown when the recipe was opened from a meal plan slot. */
+function PlannedBanner({ planId, date, onServings }: { planId: string; date: string; onServings: (n: number) => void }) {
+  const { memberById } = useApp();
+  const { data: entries, reload } = useData<MealPlanEntry[]>("plan.list", { start: date, end: date });
+  const { data: recipes } = useData<Recipe[]>("recipes.list");
+  const [changing, setChanging] = useState(false);
+  const entry = entries?.find((e) => e.id === planId);
+  // Show the recipe at the number of servings planned for this meal.
+  useEffect(() => {
+    if (entry) onServings(entry.servings);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entry?.id]);
+  if (!entries) return null;
+  if (!entry) return null;
+  const closed = async (changed: boolean) => {
+    setChanging(false);
+    if (!changed) return;
+    const fresh = await call<MealPlanEntry[]>("plan.list", { start: date, end: date });
+    const e = fresh.find((x) => x.id === planId);
+    if (!e) return navigate("/plan");
+    if (e.recipeId && e.recipeId !== entry.recipeId) return navigate(`/recipes/${e.recipeId}?plan=${e.id}&date=${date}`);
+    if (!e.recipeId) return navigate("/plan");
+    onServings(e.servings);
+    reload();
+  };
+  return (
+    <>
+      <Alert variant="light" color="orange" mb="md" radius="lg" icon={<Text fz={20} lh={1}>{SLOT_EMOJI[entry.slot]}</Text>}
+        title={`Planned for ${SLOT_LABEL[entry.slot].toLowerCase()} · ${dayLabel(date)}`}>
+        <Group justify="space-between" wrap="wrap" gap="sm">
+          <Group gap={6}>
+            <Text size="sm">{entry.servings} serving{entry.servings === 1 ? "" : "s"}</Text>
+            {entry.memberIds.map((m) => <Avatar key={m} m={memberById(m)} size={22} />)}
+          </Group>
+          <Group gap="xs">
+            <Button size="xs" variant="default" leftSection={<IconCalendar size={14} />} onClick={() => navigate("/plan")}>Back to planner</Button>
+            <Button size="xs" leftSection={<IconPencil size={14} />} onClick={() => setChanging(true)}>Change this meal</Button>
+          </Group>
+        </Group>
+      </Alert>
+      {changing && <PlanModal editing={{ entry, date, slot: entry.slot }} recipes={recipes ?? []} onClose={closed} />}
+    </>
+  );
+}
+
 export default function RecipeDetail({ id }: { id: string }) {
   const { settings } = useApp();
+  const planId = query("plan");
+  const planDate = query("date");
   const { data: r, reload, setData } = useData<Recipe>("recipes.get", { id });
   const [servings, setServings] = useState<number | null>(null);
   const [done, setDone] = useState<Set<number>>(new Set());
@@ -140,7 +188,7 @@ export default function RecipeDetail({ id }: { id: string }) {
   return (
     <>
       <Group justify="space-between" mb="md">
-        <Button variant="subtle" color="gray" leftSection={<IconArrowLeft size={17} />} onClick={() => navigate("/recipes")}>Recipes</Button>
+        <Button variant="subtle" color="gray" leftSection={<IconArrowLeft size={17} />} onClick={() => navigate(planId ? "/plan" : "/recipes")}>{planId ? "Meal plan" : "Recipes"}</Button>
         <Group gap="xs">
           <ActionIcon size="lg" variant="default" color={r.favorite ? "red" : "gray"} onClick={fav} aria-label="Favourite">
             {r.favorite ? <IconHeartFilled size={18} color="var(--mantine-color-red-6)" /> : <IconHeart size={18} />}
@@ -155,6 +203,8 @@ export default function RecipeDetail({ id }: { id: string }) {
           </Menu>
         </Group>
       </Group>
+
+      {planId && planDate && <PlannedBanner key={planId} planId={planId} date={planDate} onServings={setServings} />}
 
       <div className={r.imageUrl ? "hgg-recipe-hero" : "hgg-recipe-hero noimg"} style={r.imageUrl ? { backgroundImage: `url("${r.imageUrl}")` } : undefined}>{!r.imageUrl && recipeEmoji(r)}</div>
 

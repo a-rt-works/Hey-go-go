@@ -2023,5 +2023,37 @@
    }
   ],
   "builtin": true
+ },
+ {
+  "id": "pl-pilates",
+  "name": "Pilates session",
+  "sport": "pilates",
+  "focus": "mobility",
+  "level": "beginner",
+  "estMinutes": 45,
+  "kidFriendly": false,
+  "description": "Any Pilates class or routine: mat, reformer or a video at home. Set the minutes to match your session.",
+  "blocks": [
+   {
+    "name": "Pilates",
+    "kind": "sets",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "pilates-session",
+      "reps": null,
+      "seconds": 2700,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
  }
 ]

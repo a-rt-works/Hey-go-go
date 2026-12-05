@@ -221,7 +221,7 @@ function Library({ workouts }: { workouts: Workout[] }) {
   const [focus, setFocus] = useState("all");
   const focuses = sport === "cycling"
     ? ["all", "hiit", "endurance", "threshold", "recovery", "rest", "family"]
-    : sport === "kettlebell" ? ["all", "strength", "conditioning", "mobility", "family"] : ["all", "family"];
+    : sport === "kettlebell" ? ["all", "strength", "conditioning", "mobility", "family"] : sport === "pilates" ? ["all"] : ["all", "family"];
   const list = workouts.filter((w) =>
     (sport === "all" || (w.sport ?? "kettlebell") === sport) &&
     (focus === "all" || (focus === "family" ? w.kidFriendly : w.focus === focus)));
@@ -230,9 +230,9 @@ function Library({ workouts }: { workouts: Workout[] }) {
       <Group justify="space-between" mb="md">
         <Group gap="sm">
           <SegmentedControl value={sport} onChange={(v) => { setSport(v); setFocus("all"); }}
-            data={[{ value: "all", label: "All" }, { value: "kettlebell", label: "🔔 Kettlebell" }, { value: "cycling", label: "🚴 Cycling" }]} />
-          <SegmentedControl value={focuses.includes(focus) ? focus : "all"} onChange={setFocus}
-            data={focuses.map((f) => ({ value: f, label: f === "all" ? "Any focus" : f === "family" ? "Family" : focusLabel(f).replace(/^./, (c) => c.toUpperCase()) }))} />
+            data={[{ value: "all", label: "All" }, { value: "kettlebell", label: "🔔 Kettlebell" }, { value: "cycling", label: "🚴 Cycling" }, { value: "pilates", label: "🧘 Pilates" }]} />
+          {focuses.length > 1 && <SegmentedControl value={focuses.includes(focus) ? focus : "all"} onChange={setFocus}
+            data={focuses.map((f) => ({ value: f, label: f === "all" ? "Any focus" : f === "family" ? "Family" : focusLabel(f).replace(/^./, (c) => c.toUpperCase()) }))} />}
         </Group>
         <Button variant="default" leftSection={<IconPlus size={16} />} onClick={() => navigate("/workouts/new")}>Create workout</Button>
       </Group>
@@ -253,13 +253,13 @@ function Exercises() {
       <Group mb="md">
         <TextInput style={{ flex: 1 }} leftSection={<IconSearch size={17} />} placeholder="Search exercises or muscles" value={q} onChange={(e) => setQ(e.currentTarget.value)} />
         <SegmentedControl value={kb} onChange={setKb}
-          data={[{ value: "all", label: "All" }, { value: "kettlebell", label: "🔔 Kettlebell" }, { value: "bodyweight", label: "🤸 Bodyweight" }, { value: "bike", label: "🚴 Bike" }]} />
+          data={[{ value: "all", label: "All" }, { value: "kettlebell", label: "🔔 Kettlebell" }, { value: "bodyweight", label: "🤸 Bodyweight" }, { value: "bike", label: "🚴 Bike" }, { value: "mat", label: "🧘 Pilates" }]} />
       </Group>
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }}>
         {list.map((e) => (
           <Card key={e.id} padding="md">
             <Group justify="space-between" wrap="nowrap" mb={6}>
-              <Text fw={750}>{e.equipment === "kettlebell" ? "🔔" : e.equipment === "bike" ? "🚴" : e.equipment === "none" ? "😴" : "🤸"} {e.name}</Text>
+              <Text fw={750}>{e.equipment === "kettlebell" ? "🔔" : e.equipment === "bike" ? "🚴" : e.equipment === "mat" ? "🧘" : e.equipment === "none" ? "😴" : "🤸"} {e.name}</Text>
               {e.kidFriendly && <Badge color="teal" size="sm">Kids</Badge>}
             </Group>
             <Group gap={4} mb={6}>

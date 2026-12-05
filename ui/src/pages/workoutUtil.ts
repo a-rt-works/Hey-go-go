@@ -33,7 +33,13 @@ export const FOCUS_LABEL: Record<string, string> = {
 };
 
 export const focusLabel = (f: string) => FOCUS_LABEL[f] ?? f;
-export const sportIcon = (s?: string) => (s === "cycling" ? "🚴" : "🔔");
+export const sportIcon = (s?: string) => (s === "cycling" ? "🚴" : s === "pilates" ? "🧘" : "🔔");
+
+export const SPORT_FOCUSES: Record<string, string[]> = {
+  kettlebell: ["strength", "conditioning", "mobility", "skill", "kids", "mixed"],
+  cycling: ["hiit", "endurance", "threshold", "strength", "skill", "recovery", "kids", "rest"],
+  pilates: ["mobility", "strength", "recovery"],
+};
 
 export function blockSummary(b: Block): string {
   switch (b.kind) {

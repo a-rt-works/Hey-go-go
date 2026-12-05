@@ -4,7 +4,7 @@ import { IconArrowDown, IconArrowLeft, IconArrowUp, IconDeviceFloppy, IconPlus, 
 import { call } from "../api";
 import type { Block, BlockItem, BlockKind, Exercise, Workout } from "../types";
 import { PageHeader, attempt, navigate, useData } from "../ui";
-import { KIND_LABEL, focusLabel } from "./workoutUtil";
+import { KIND_LABEL, SPORT_FOCUSES, focusLabel } from "./workoutUtil";
 
 const BLANK: Workout = { id: "", name: "", description: "", sport: "kettlebell", focus: "strength", level: "beginner", estMinutes: 30, kidFriendly: false, blocks: [], builtin: false };
 const newBlock = (): Block => ({ name: "Main", kind: "sets", rounds: 3, minutes: null, workSec: null, restSec: 60, items: [], notes: "" });
@@ -51,9 +51,9 @@ export default function WorkoutEdit({ id }: { id?: string }) {
           <TextInput label="Name" size="md" value={w.name} onChange={(e) => setW({ ...w, name: e.currentTarget.value })} placeholder="Saturday swing session" />
           <Textarea label="Description" autosize minRows={2} value={w.description} onChange={(e) => setW({ ...w, description: e.currentTarget.value })} />
           <SimpleGrid cols={{ base: 2, sm: 5 }}>
-            <Select label="Sport" value={w.sport ?? "kettlebell"} onChange={(v) => v && setW({ ...w, sport: v as Workout["sport"] })} data={[{ value: "kettlebell", label: "Kettlebell" }, { value: "cycling", label: "Cycling" }]} />
+            <Select label="Sport" value={w.sport ?? "kettlebell"} onChange={(v) => v && setW({ ...w, sport: v as Workout["sport"] })} data={[{ value: "kettlebell", label: "Kettlebell" }, { value: "cycling", label: "Cycling" }, { value: "pilates", label: "Pilates" }]} />
             <Select label="Focus" value={w.focus} onChange={(v) => v && setW({ ...w, focus: v })}
-              data={(w.sport === "cycling" ? ["hiit", "endurance", "threshold", "strength", "skill", "recovery", "kids", "rest"] : ["strength", "conditioning", "mobility", "skill", "kids", "mixed"]).map((f) => ({ value: f, label: focusLabel(f) }))} />
+              data={(SPORT_FOCUSES[w.sport ?? "kettlebell"] ?? SPORT_FOCUSES.kettlebell).map((f) => ({ value: f, label: focusLabel(f) }))} />
             <Select label="Level" value={w.level} onChange={(v) => v && setW({ ...w, level: v })} data={["beginner", "intermediate", "advanced"]} />
             <NumberInput label="Minutes" value={w.estMinutes} min={5} onChange={(v) => setW({ ...w, estMinutes: Number(v) || 30 })} />
             <Switch mt={30} label="Family friendly" checked={w.kidFriendly} onChange={(e) => setW({ ...w, kidFriendly: e.currentTarget.checked })} />

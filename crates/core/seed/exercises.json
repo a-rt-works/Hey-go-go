@@ -1151,5 +1151,26 @@
    "rest"
   ],
   "kidFriendly": true
+ },
+ {
+  "id": "pilates-session",
+  "name": "Pilates",
+  "equipment": "mat",
+  "primary": "core",
+  "secondary": [
+   "mobility",
+   "posture"
+  ],
+  "difficulty": "beginner",
+  "setType": "time",
+  "description": "A Pilates session on the mat, at a studio or following a video. Controlled movement, steady breathing and a strong centre.",
+  "notes": "Choose any class or routine you like.",
+  "defaultReps": null,
+  "defaultSeconds": 2700,
+  "defaultRest": null,
+  "tags": [
+   "pilates"
+  ],
+  "kidFriendly": false
  }
 ]
