@@ -1,13 +1,20 @@
-node_modules
-.next
-out
+# Rust
+target/
+
+# UI
+node_modules/
+ui/dist/
+*.tsbuildinfo
+
+# Tauri generated mobile projects and schemas
+src-tauri/gen/
+
+# Local databases
+*.db
+*.db-wal
+*.db-shm
+
+# OS and logs
 .DS_Store
 *.log
 .env*.local
-.vercel
-.tsbuildinfo
-tsconfig.tsbuildinfo
-next-env.d.ts.bak
-
-# User-generated workout data (keep committed by default for easy demo, uncomment to exclude)
-# data/store

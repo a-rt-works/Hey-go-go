@@ -1,0 +1,97 @@
+/* App-specific styles. Mantine provides the component styling and theme. */
+
+html, body, #root { height: 100%; }
+body { overscroll-behavior: none; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+
+.hgg-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-xl);
+  padding: 28px;
+  color: white;
+  background: radial-gradient(120% 140% at 0% 0%, #fb923c 0%, #ea580c 45%, #9a3412 100%);
+  box-shadow: 0 12px 40px rgba(234, 88, 12, 0.28);
+}
+.hgg-hero::after {
+  content: "";
+  position: absolute;
+  right: -70px;
+  top: -70px;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+.hgg-hero.rest { background: radial-gradient(120% 140% at 0% 0%, #34d399 0%, #059669 50%, #064e3b 100%); box-shadow: 0 12px 40px rgba(5, 150, 105, 0.25); }
+
+.hgg-hover { transition: transform 0.15s ease, box-shadow 0.15s ease; cursor: pointer; }
+.hgg-hover:hover { transform: translateY(-2px); box-shadow: var(--mantine-shadow-lg); }
+
+.hgg-recipe-img {
+  aspect-ratio: 16 / 10;
+  background: var(--mantine-color-default-hover) center / cover no-repeat;
+  display: grid;
+  place-items: center;
+  font-size: 48px;
+}
+.hgg-recipe-hero {
+  aspect-ratio: 21 / 9;
+  border-radius: var(--mantine-radius-xl);
+  background: var(--mantine-color-default-hover) center / cover no-repeat;
+  display: grid;
+  place-items: center;
+  font-size: 90px;
+}
+@media (max-width: 48em) { .hgg-recipe-hero { aspect-ratio: 16 / 10; } }
+
+.hgg-ing { cursor: pointer; padding: 8px 0; border-bottom: 1px dashed var(--mantine-color-default-border); }
+.hgg-ing.done { opacity: 0.4; text-decoration: line-through; }
+
+/* Meal planner week grid */
+.hgg-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.hgg-slot {
+  border-radius: var(--mantine-radius-md);
+  padding: 7px 8px;
+  min-height: 52px;
+  background: var(--mantine-color-default-hover);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.hgg-slot:hover { background: var(--mantine-color-orange-light); }
+@media (max-width: 62em) {
+  .hgg-week { grid-template-columns: 1fr; }
+  .hgg-day-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+}
+@media (max-width: 36em) { .hgg-day-slots { grid-template-columns: repeat(2, 1fr); } }
+
+/* Workout runner: full-screen, dark, huge type for across-the-room reading. */
+.hgg-runner { position: fixed; inset: 0; z-index: 300; background: #0c0a09; color: #fafaf9; display: flex; flex-direction: column; }
+.hgg-runner.rest { background: #052e16; }
+.hgg-runner-top { display: flex; align-items: center; justify-content: space-between; padding: calc(14px + env(safe-area-inset-top)) 18px 8px; gap: 10px; }
+.hgg-runner-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px; text-align: center; }
+.hgg-ex-name { font-size: clamp(32px, 6vw, 64px); font-weight: 850; letter-spacing: -0.03em; line-height: 1.05; }
+.hgg-ex-meta { font-size: clamp(18px, 3vw, 26px); color: #d6d3d1; font-weight: 600; }
+.hgg-clock { font-variant-numeric: tabular-nums; font-size: clamp(72px, 17vw, 160px); font-weight: 850; letter-spacing: -0.04em; line-height: 1; }
+.hgg-runner.urgent .hgg-clock { color: #f87171; animation: hgg-pulse 1s infinite; }
+.hgg-runner-progress { height: 5px; background: #292524; }
+.hgg-runner-progress > div { height: 100%; background: var(--mantine-color-orange-6); transition: width 0.3s; }
+.hgg-runner.rest .hgg-runner-progress > div { background: #4ade80; }
+.hgg-stepper-v { min-width: 90px; font-size: 52px; font-weight: 850; font-variant-numeric: tabular-nums; }
+@keyframes hgg-pulse { 50% { opacity: 0.55; } }
+
+.hgg-cook { position: fixed; inset: 0; z-index: 300; background: var(--mantine-color-body); display: flex; flex-direction: column; padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); }
+.hgg-cook-step { font-size: clamp(24px, 4vw, 42px); font-weight: 650; line-height: 1.3; }
+
+.hgg-member-btn { transition: transform 0.1s; }
+.hgg-member-btn:active { transform: scale(0.96); }
+
+.hgg-recipe-hero.noimg {
+  aspect-ratio: auto;
+  height: 200px;
+  font-size: 96px;
+  background: radial-gradient(120% 160% at 0% 0%, var(--mantine-color-orange-light) 0%, var(--mantine-color-default-hover) 70%);
+}
+.hgg-recipe-img.noimg { background: radial-gradient(120% 160% at 0% 0%, var(--mantine-color-orange-light) 0%, var(--mantine-color-default-hover) 70%); }
+.nowrap { white-space: nowrap; }

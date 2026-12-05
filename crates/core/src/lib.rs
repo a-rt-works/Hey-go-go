@@ -1,0 +1,324 @@
+//! Hey Go Go core library.
+//!
+//! The UI talks to the app through one entry point: [`App::dispatch`], which takes a
+//! command name and JSON arguments. The desktop/mobile shell (Tauri) and the household
+//! HTTP server both call it, so every client sees the same behaviour.
+
+pub mod backup;
+pub mod claude;
+pub mod dates;
+pub mod db;
+pub mod fitness;
+pub mod import;
+pub mod ingredients;
+pub mod models;
+pub mod seed;
+pub mod store;
+
+use anyhow::{anyhow, bail, Context, Result};
+use models::*;
+use rusqlite::Connection;
+use serde::de::DeserializeOwned;
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+pub struct App {
+    db: Mutex<Connection>,
+    http: reqwest::Client,
+    db_path: Option<PathBuf>,
+}
+
+fn arg<T: DeserializeOwned>(args: &Value, key: &str) -> Result<T> {
+    serde_json::from_value(args.get(key).cloned().unwrap_or(Value::Null))
+        .with_context(|| format!("Missing or invalid argument '{key}'"))
+}
+
+fn opt_arg<T: DeserializeOwned>(args: &Value, key: &str) -> Option<T> {
+    args.get(key).cloned().filter(|v| !v.is_null()).and_then(|v| serde_json::from_value(v).ok())
+}
+
+fn ok() -> Value {
+    json!({ "ok": true })
+}
+
+impl App {
+    pub fn open(path: &Path) -> Result<Self> {
+        let conn = db::open(path)?;
+        Self::with_connection(conn, Some(path.to_path_buf()))
+    }
+
+    pub fn in_memory() -> Result<Self> {
+        Self::with_connection(db::open_in_memory()?, None)
+    }
+
+    fn with_connection(conn: Connection, db_path: Option<PathBuf>) -> Result<Self> {
+        seed::run(&conn)?;
+        let http = reqwest::Client::builder().gzip(true).brotli(true).build()?;
+        Ok(App { db: Mutex::new(conn), http, db_path })
+    }
+
+    fn conn(&self) -> std::sync::MutexGuard<'_, Connection> {
+        // A panic while holding the lock leaves the connection usable, so recover it.
+        self.db.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn claude(&self) -> Result<Option<claude::Claude<'_>>> {
+        let s = store::get_settings(&self.conn())?;
+        let key = if s.anthropic_api_key.trim().is_empty() {
+            std::env::var("ANTHROPIC_API_KEY").unwrap_or_default()
+        } else {
+            s.anthropic_api_key.clone()
+        };
+        if key.trim().is_empty() {
+            return Ok(None);
+        }
+        Ok(Some(claude::Claude { http: &self.http, api_key: key, model: s.ai_model }))
+    }
+
+    fn settings_json(&self, c: &Connection) -> Result<Value> {
+        let s = store::get_settings(c)?;
+        let env_key = std::env::var("ANTHROPIC_API_KEY").map(|k| !k.trim().is_empty()).unwrap_or(false);
+        let mut v = serde_json::to_value(&s)?;
+        // Never send the key back to the UI; only whether one is set.
+        v["anthropicApiKey"] = json!("");
+        v["hasApiKey"] = json!(!s.anthropic_api_key.is_empty() || env_key);
+        Ok(v)
+    }
+
+    /// Run one API command. Errors become `{ "error": "..." }` in the shells.
+    pub async fn dispatch(&self, cmd: &str, args: Value) -> Result<Value> {
+        match cmd {
+            // ---------- app ----------
+            "app.bootstrap" => {
+                let c = self.conn();
+                Ok(json!({
+                    "version": VERSION,
+                    "members": store::list_members(&c)?,
+                    "settings": self.settings_json(&c)?,
+                    "today": dates::fmt(dates::today()),
+                    "dbPath": self.db_path.as_ref().map(|p| p.display().to_string()),
+                }))
+            }
+
+            // ---------- household ----------
+            "members.list" => Ok(json!(store::list_members(&self.conn())?)),
+            "members.save" => Ok(json!(store::save_member(&self.conn(), arg(&args, "member")?)?)),
+            "members.delete" => {
+                store::delete_member(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
+            "household.setup" => {
+                let c = self.conn();
+                let members: Vec<Member> = arg(&args, "members")?;
+                for (i, mut m) in members.into_iter().enumerate() {
+                    if m.name.trim().is_empty() {
+                        continue;
+                    }
+                    m.sort_order = i as i64;
+                    store::save_member(&c, m)?;
+                }
+                if let Some(name) = opt_arg::<String>(&args, "householdName") {
+                    let mut s = store::get_settings(&c)?;
+                    s.household_name = name;
+                    store::save_settings(&c, &s)?;
+                }
+                Ok(json!(store::list_members(&c)?))
+            }
+            "settings.get" => self.settings_json(&self.conn()),
+            "settings.save" => {
+                let c = self.conn();
+                let current = store::get_settings(&c)?;
+                let mut s: Settings = arg(&args, "settings")?;
+                // The key only changes when the UI sends "apiKey" explicitly.
+                s.anthropic_api_key = match opt_arg::<String>(&args, "apiKey") {
+                    Some(k) => k,
+                    None => current.anthropic_api_key,
+                };
+                if s.ai_model.trim().is_empty() {
+                    s.ai_model = claude::DEFAULT_MODEL.into();
+                }
+                store::save_settings(&c, &s)?;
+                self.settings_json(&c)
+            }
+
+            // ---------- recipes ----------
+            "recipes.list" => Ok(json!(store::list_recipes(&self.conn())?)),
+            "recipes.get" => Ok(json!(store::get_recipe(&self.conn(), &arg::<String>(&args, "id")?)?)),
+            "recipes.save" => Ok(json!(store::save_recipe(&self.conn(), arg(&args, "recipe")?)?)),
+            "recipes.delete" => {
+                store::delete_recipe(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
+            "recipes.parseIngredients" => {
+                let text: String = arg(&args, "text")?;
+                let list: Vec<Ingredient> = text.lines().filter(|l| !l.trim().is_empty()).map(ingredients::parse_line).collect();
+                Ok(json!(list))
+            }
+            "recipes.import" => {
+                let url: String = arg(&args, "url")?;
+                let use_ai = opt_arg::<bool>(&args, "useAi").unwrap_or(true);
+                let ai = if use_ai { self.claude()? } else { None };
+                let res = import::import_url(&self.http, url.trim(), ai).await?;
+                let saved = store::save_recipe(&self.conn(), res.recipe)?;
+                Ok(json!({ "recipe": saved, "method": res.method, "warnings": res.warnings }))
+            }
+            "recipes.importText" => {
+                let text: String = arg(&args, "text")?;
+                let ai = self.claude()?.ok_or_else(|| anyhow!("Add an Anthropic API key in Settings to import from text."))?;
+                let res = import::import_text(&text, ai).await?;
+                let saved = store::save_recipe(&self.conn(), res.recipe)?;
+                Ok(json!({ "recipe": saved, "method": res.method, "warnings": res.warnings }))
+            }
+            "recipes.estimateNutrition" => {
+                let id: String = arg(&args, "id")?;
+                let recipe = store::get_recipe(&self.conn(), &id)?;
+                let ai = self.claude()?.ok_or_else(|| anyhow!("Add an Anthropic API key in Settings to estimate nutrition."))?;
+                let n = import::estimate_nutrition(&recipe, ai).await?;
+                let mut r = store::get_recipe(&self.conn(), &id)?;
+                r.nutrition = n;
+                if !r.tags.iter().any(|t| t == "nutrition-estimated") {
+                    r.tags.push("nutrition-estimated".into());
+                }
+                Ok(json!(store::save_recipe(&self.conn(), r)?))
+            }
+
+            // ---------- meal plan ----------
+            "plan.list" => Ok(json!(store::list_plan(&self.conn(), &arg::<String>(&args, "start")?, &arg::<String>(&args, "end")?)?)),
+            "plan.save" => Ok(json!(store::save_plan(&self.conn(), arg(&args, "entry")?)?)),
+            "plan.delete" => {
+                store::delete_plan(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
+            "plan.copyWeek" => {
+                let n = store::copy_plan_week(&self.conn(), &arg::<String>(&args, "from")?, &arg::<String>(&args, "to")?)?;
+                Ok(json!({ "copied": n }))
+            }
+
+            // ---------- shopping ----------
+            "shopping.list" => Ok(json!(store::list_shopping(&self.conn())?)),
+            "shopping.generate" => Ok(json!(store::generate_shopping(&self.conn(), &arg::<String>(&args, "start")?, &arg::<String>(&args, "end")?)?)),
+            "shopping.save" => Ok(json!(store::save_shopping(&self.conn(), arg(&args, "item")?)?)),
+            "shopping.delete" => {
+                store::delete_shopping(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
+            "shopping.clearChecked" => {
+                store::clear_checked_shopping(&self.conn())?;
+                Ok(ok())
+            }
+
+            // ---------- food log ----------
+            "food.list" => {
+                let start: String = arg(&args, "start")?;
+                let end: String = opt_arg(&args, "end").unwrap_or_else(|| start.clone());
+                Ok(json!(store::list_food(&self.conn(), &arg::<String>(&args, "memberId")?, &start, &end)?))
+            }
+            "food.save" => Ok(json!(store::save_food(&self.conn(), arg(&args, "entry")?)?)),
+            "food.delete" => {
+                store::delete_food(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
+            "food.logRecipe" => {
+                let c = self.conn();
+                let recipe = store::get_recipe(&c, &arg::<String>(&args, "recipeId")?)?;
+                let e = store::food_from_recipe(
+                    &recipe,
+                    &arg::<String>(&args, "memberId")?,
+                    &arg::<String>(&args, "date")?,
+                    &opt_arg::<String>(&args, "slot").unwrap_or_else(|| "dinner".into()),
+                    opt_arg(&args, "servings").unwrap_or(1.0),
+                );
+                Ok(json!(store::save_food(&c, e)?))
+            }
+            "food.logPlanned" => {
+                let n = store::log_planned_meals(
+                    &self.conn(),
+                    &arg::<String>(&args, "memberId")?,
+                    &arg::<String>(&args, "date")?,
+                    opt_arg(&args, "portion").unwrap_or(1.0),
+                )?;
+                Ok(json!({ "logged": n }))
+            }
+
+            // ---------- body metrics ----------
+            "metrics.list" => Ok(json!(store::list_metrics(&self.conn(), &arg::<String>(&args, "memberId")?)?)),
+            "metrics.save" => Ok(json!(store::save_metric(&self.conn(), arg(&args, "metric")?)?)),
+            "metrics.delete" => {
+                store::delete_metric(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
+
+            // ---------- training ----------
+            "exercises.list" => Ok(json!(store::list_exercises(&self.conn())?)),
+            "exercises.save" => {
+                let mut e: Exercise = arg(&args, "exercise")?;
+                e.custom = true;
+                Ok(json!(store::save_exercise(&self.conn(), e)?))
+            }
+            "workouts.list" => Ok(json!(store::list_workouts(&self.conn())?)),
+            "workouts.get" => Ok(json!(store::get_workout(&self.conn(), &arg::<String>(&args, "id")?)?)),
+            "workouts.save" => {
+                let mut w: Workout = arg(&args, "workout")?;
+                if w.builtin {
+                    // Editing a built-in workout saves a personal copy.
+                    w.builtin = false;
+                    w.id = String::new();
+                    if !w.name.ends_with("(mine)") {
+                        w.name = format!("{} (mine)", w.name);
+                    }
+                }
+                Ok(json!(store::save_workout(&self.conn(), w)?))
+            }
+            "workouts.delete" => {
+                let c = self.conn();
+                let id: String = arg(&args, "id")?;
+                if store::get_workout(&c, &id)?.builtin {
+                    bail!("Built-in workouts cannot be deleted");
+                }
+                store::delete_workout(&c, &id)?;
+                Ok(ok())
+            }
+            "schedule.list" => {
+                let member: Option<String> = opt_arg(&args, "memberId");
+                Ok(json!(store::list_schedule(&self.conn(), &arg::<String>(&args, "start")?, &arg::<String>(&args, "end")?, member.as_deref())?))
+            }
+            "schedule.save" => Ok(json!(store::save_schedule(&self.conn(), arg(&args, "entry")?)?)),
+            "schedule.delete" => {
+                store::delete_schedule(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
+            "schedule.generate" => {
+                let req: fitness::PlanRequest = serde_json::from_value(args.clone()).context("Invalid plan request")?;
+                Ok(json!(fitness::generate_plan(&self.conn(), &req)?))
+            }
+            "logs.list" => {
+                let member: Option<String> = opt_arg(&args, "memberId");
+                Ok(json!(store::list_logs(&self.conn(), member.as_deref(), opt_arg(&args, "limit").unwrap_or(50))?))
+            }
+            "logs.get" => Ok(json!(store::get_log(&self.conn(), &arg::<String>(&args, "id")?)?)),
+            "logs.save" => Ok(json!(store::save_log(&self.conn(), arg(&args, "log")?)?)),
+            "logs.delete" => {
+                store::delete_log(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
+            "stats.summary" => fitness::summary(&self.conn(), &arg::<String>(&args, "memberId")?),
+
+            // ---------- data ----------
+            "data.export" => backup::export(&self.conn()),
+            "data.import" => {
+                let data: Value = arg(&args, "data")?;
+                backup::import(&mut self.conn(), &data)?;
+                seed::run(&self.conn())?;
+                Ok(ok())
+            }
+
+            _ => bail!("Unknown command: {cmd}"),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

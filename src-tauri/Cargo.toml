@@ -1,0 +1,20 @@
+[package]
+name = "hey-go-go"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Hey Go Go: family recipes, meal plans and kettlebell training"
+
+[lib]
+name = "hey_go_go_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+anyhow.workspace = true
+serde_json.workspace = true
+hgg-core = { path = "../crates/core" }
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"

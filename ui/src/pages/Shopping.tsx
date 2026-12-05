@@ -1,0 +1,86 @@
+import { useState } from "react";
+import { ActionIcon, Badge, Button, Card, Checkbox, Group, Progress, SimpleGrid, Stack, Text, TextInput } from "@mantine/core";
+import { IconPlus, IconRefresh, IconTrash, IconX } from "@tabler/icons-react";
+import { call } from "../api";
+import type { ShoppingItem } from "../types";
+import { Empty, PageHeader, attempt, useData } from "../ui";
+import { addDays, today, weekStart } from "../util";
+
+const ORDER = ["Produce", "Meat & Fish", "Dairy & Eggs", "Bakery", "Pantry", "Frozen", "Other"];
+const EMOJI: Record<string, string> = { Produce: "🥦", "Meat & Fish": "🥩", "Dairy & Eggs": "🥚", Bakery: "🥖", Pantry: "🥫", Frozen: "🧊", Other: "🛒" };
+
+export default function Shopping() {
+  const { data, reload, setData } = useData<ShoppingItem[]>("shopping.list");
+  const [name, setName] = useState("");
+  const [qty, setQty] = useState("");
+  const items = data ?? [];
+  const done = items.filter((i) => i.checked).length;
+
+  const add = async () => {
+    if (!name.trim()) return;
+    await attempt(() => call("shopping.save", { item: { name: name.trim(), qty: qty.trim() } }));
+    setName("");
+    setQty("");
+    reload();
+  };
+  const toggle = async (i: ShoppingItem) => {
+    setData(items.map((x) => (x.id === i.id ? { ...x, checked: !x.checked } : x)));
+    await call("shopping.save", { item: { ...i, checked: !i.checked } });
+  };
+  const regen = async () => {
+    const s = weekStart(today());
+    const r = await attempt(() => call<ShoppingItem[]>("shopping.generate", { start: s, end: addDays(s, 6) }), "Rebuilt from this week's meal plan");
+    if (r) setData(r);
+  };
+
+  const groups = ORDER.map((c) => ({ c, list: items.filter((i) => (ORDER.includes(i.category) ? i.category : "Other") === c) })).filter((g) => g.list.length);
+
+  return (
+    <>
+      <PageHeader
+        title="Shopping list"
+        sub={items.length ? `${done} of ${items.length} in the trolley` : "Built from your meal plan"}
+        right={
+          <Group>
+            <Button variant="default" leftSection={<IconRefresh size={16} />} onClick={regen}>From this week's plan</Button>
+            {done > 0 && <Button variant="light" color="red" leftSection={<IconTrash size={16} />} onClick={async () => { await call("shopping.clearChecked"); reload(); }}>Clear ticked</Button>}
+          </Group>
+        }
+      />
+      {items.length > 0 && <Progress value={(done / items.length) * 100} color="teal" radius="xl" size="lg" mb="lg" />}
+      <Card mb="lg">
+        <Group wrap="nowrap">
+          <TextInput style={{ flex: 1 }} size="md" placeholder="Add an item…" value={name} onChange={(e) => setName(e.currentTarget.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
+          <TextInput w={120} size="md" placeholder="Qty" value={qty} onChange={(e) => setQty(e.currentTarget.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
+          <ActionIcon size={42} onClick={add} aria-label="Add"><IconPlus /></ActionIcon>
+        </Group>
+      </Card>
+      {items.length === 0 ? (
+        <Card><Empty emoji="🛒" title="Your list is empty">Plan some meals, then tap “From this week's plan”.</Empty></Card>
+      ) : (
+        <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="lg">
+          {groups.map((g) => (
+            <Card key={g.c}>
+              <Group justify="space-between" mb="xs">
+                <Text fw={800}>{EMOJI[g.c]} {g.c}</Text>
+                <Badge color="gray">{g.list.filter((i) => !i.checked).length}</Badge>
+              </Group>
+              <Stack gap={2}>
+                {g.list.map((i) => (
+                  <Group key={i.id} wrap="nowrap" py={6} style={{ opacity: i.checked ? 0.45 : 1 }}>
+                    <Checkbox size="md" radius="md" color="teal" checked={i.checked} onChange={() => toggle(i)} />
+                    <Text style={{ flex: 1, textDecoration: i.checked ? "line-through" : undefined }} onClick={() => toggle(i)}>
+                      {i.name}
+                    </Text>
+                    {i.qty && <Text size="sm" fw={650} c="dimmed" className="nowrap">{i.qty}</Text>}
+                    <ActionIcon variant="subtle" color="gray" size="sm" onClick={async () => { await call("shopping.delete", { id: i.id }); reload(); }} aria-label="Remove"><IconX size={14} /></ActionIcon>
+                  </Group>
+                ))}
+              </Stack>
+            </Card>
+          ))}
+        </SimpleGrid>
+      )}
+    </>
+  );
+}

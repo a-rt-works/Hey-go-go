@@ -1,0 +1,1123 @@
+[
+ {
+  "id": "wk-foundations-a",
+  "name": "Foundations A · Hinge & Squat",
+  "focus": "strength",
+  "level": "beginner",
+  "estMinutes": 35,
+  "kidFriendly": false,
+  "description": "The two big patterns every kettlebell programme is built on. Slow, strong reps.",
+  "blocks": [
+   {
+    "name": "Warm-up",
+    "kind": "circuit",
+    "rounds": 2,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 30,
+    "items": [
+     {
+      "exerciseId": "kb-halo",
+      "reps": 5,
+      "seconds": null,
+      "load": "light",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-glute-bridge",
+      "reps": 10,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "kb-goblet-squat",
+      "reps": 5,
+      "seconds": null,
+      "load": "light",
+      "perSide": false,
+      "notes": "Pause at the bottom"
+     }
+    ],
+    "notes": "Easy pace. Get the hips and shoulders moving."
+   },
+   {
+    "name": "Strength",
+    "kind": "sets",
+    "rounds": 3,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 75,
+    "items": [
+     {
+      "exerciseId": "kb-deadlift",
+      "reps": 8,
+      "seconds": null,
+      "load": "heavy",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "kb-goblet-squat",
+      "reps": 8,
+      "seconds": null,
+      "load": "medium",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": "Alternate the two lifts. Rest 60–90 s."
+   },
+   {
+    "name": "Pull & Core",
+    "kind": "sets",
+    "rounds": 3,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 45,
+    "items": [
+     {
+      "exerciseId": "kb-row",
+      "reps": 8,
+      "seconds": null,
+      "load": "medium",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-plank",
+      "reps": null,
+      "seconds": 30,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "wk-foundations-b",
+  "name": "Foundations B · Press & Carry",
+  "focus": "strength",
+  "level": "beginner",
+  "estMinutes": 35,
+  "kidFriendly": false,
+  "description": "Overhead pressing, single-side hinging and loaded carries for strong shoulders and a stable trunk.",
+  "blocks": [
+   {
+    "name": "Warm-up",
+    "kind": "circuit",
+    "rounds": 2,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 30,
+    "items": [
+     {
+      "exerciseId": "kb-halo",
+      "reps": 5,
+      "seconds": null,
+      "load": "light",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-glute-bridge",
+      "reps": 10,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "kb-goblet-squat",
+      "reps": 5,
+      "seconds": null,
+      "load": "light",
+      "perSide": false,
+      "notes": "Pause at the bottom"
+     }
+    ],
+    "notes": "Easy pace. Get the hips and shoulders moving."
+   },
+   {
+    "name": "Strength",
+    "kind": "sets",
+    "rounds": 3,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 60,
+    "items": [
+     {
+      "exerciseId": "kb-press",
+      "reps": 5,
+      "seconds": null,
+      "load": "light",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "kb-suitcase-deadlift",
+      "reps": 8,
+      "seconds": null,
+      "load": "medium",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "kb-goblet-reverse-lunge",
+      "reps": 6,
+      "seconds": null,
+      "load": "light",
+      "perSide": true,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Carry & Core",
+    "kind": "sets",
+    "rounds": 3,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 45,
+    "items": [
+     {
+      "exerciseId": "kb-farmer-carry",
+      "reps": null,
+      "seconds": 40,
+      "load": "heavy",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-dead-bug",
+      "reps": 8,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": true,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "wk-swing-emom",
+  "name": "Swing EMOM 10",
+  "focus": "conditioning",
+  "level": "beginner",
+  "estMinutes": 25,
+  "kidFriendly": false,
+  "description": "Ten swings at the top of every minute for ten minutes. Rest for the remainder of each minute.",
+  "blocks": [
+   {
+    "name": "Warm-up",
+    "kind": "circuit",
+    "rounds": 2,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 30,
+    "items": [
+     {
+      "exerciseId": "kb-halo",
+      "reps": 5,
+      "seconds": null,
+      "load": "light",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-glute-bridge",
+      "reps": 10,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "kb-goblet-squat",
+      "reps": 5,
+      "seconds": null,
+      "load": "light",
+      "perSide": false,
+      "notes": "Pause at the bottom"
+     }
+    ],
+    "notes": "Easy pace. Get the hips and shoulders moving."
+   },
+   {
+    "name": "EMOM",
+    "kind": "emom",
+    "rounds": 10,
+    "minutes": 10,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "kb-swing",
+      "reps": 10,
+      "seconds": null,
+      "load": "medium",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": "Crisp hips, tall plank at the top. Move up a bell when 15 reps feel easy."
+   },
+   {
+    "name": "Cool-down",
+    "kind": "circuit",
+    "rounds": 1,
+    "minutes": null,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bw-bird-dog",
+      "reps": 6,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-glute-bridge",
+      "reps": 10,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "wk-swing-ladder",
+  "name": "Swing Ladder 5→25",
+  "focus": "conditioning",
+  "level": "beginner",
+  "estMinutes": 25,
+  "kidFriendly": false,
+  "description": "Climb the ladder: 5, 10, 15, 20, 25 swings. Walk around between rungs until your breathing settles.",
+  "blocks": [
+   {
+    "name": "Warm-up",
+    "kind": "circuit",
+    "rounds": 2,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 30,
+    "items": [
+     {
+      "exerciseId": "kb-halo",
+      "reps": 5,
+      "seconds": null,
+      "load": "light",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-glute-bridge",
+      "reps": 10,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "kb-goblet-squat",
+      "reps": 5,
+      "seconds": null,
+      "load": "light",
+      "perSide": false,
+      "notes": "Pause at the bottom"
+     }
+    ],
+    "notes": "Easy pace. Get the hips and shoulders moving."
+   },
+   {
+    "name": "Ladder",
+    "kind": "ladder",
+    "rounds": 5,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 60,
+    "items": [
+     {
+      "exerciseId": "kb-swing",
+      "reps": 5,
+      "seconds": null,
+      "load": "medium",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": "Round N = 5 × N swings. 75 swings total."
+   },
+   {
+    "name": "Finisher",
+    "kind": "sets",
+    "rounds": 2,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 45,
+    "items": [
+     {
+      "exerciseId": "kb-farmer-carry",
+      "reps": null,
+      "seconds": 40,
+      "load": "heavy",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "wk-strength-a",
+  "name": "Strength A · Clean & Press",
+  "focus": "strength",
+  "level": "intermediate",
+  "estMinutes": 45,
+  "kidFriendly": false,
+  "description": "Clean and press for big shoulders, front squats for legs, rows to balance it out.",
+  "blocks": [
+   {
+    "name": "Warm-up",
+    "kind": "circuit",
+    "rounds": 2,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 30,
+    "items": [
+     {
+      "exerciseId": "kb-halo",
+      "reps": 5,
+      "seconds": null,
+      "load": "light",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-glute-bridge",
+      "reps": 10,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "kb-goblet-squat",
+      "reps": 5,
+      "seconds": null,
+      "load": "light",
+      "perSide": false,
+      "notes": "Pause at the bottom"
+     }
+    ],
+    "notes": "Easy pace. Get the hips and shoulders moving."
+   },
+   {
+    "name": "Clean + Press",
+    "kind": "sets",
+    "rounds": 5,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 90,
+    "items": [
+     {
+      "exerciseId": "kb-clean",
+      "reps": 3,
+      "seconds": null,
+      "load": "medium",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "kb-press",
+      "reps": 5,
+      "seconds": null,
+      "load": "medium",
+      "perSide": true,
+      "notes": ""
+     }
+    ],
+    "notes": "Clean once, then press. Ladder 1-2-3 reps if 5 is too many."
+   },
+   {
+    "name": "Legs & Back",
+    "kind": "sets",
+    "rounds": 4,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 75,
+    "items": [
+     {
+      "exerciseId": "kb-front-squat",
+      "reps": 6,
+      "seconds": null,
+      "load": "medium",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "kb-row",
+      "reps": 8,
+      "seconds": null,
+      "load": "heavy",
+      "perSide": true,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Carry",
+    "kind": "sets",
+    "rounds": 2,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 45,
+    "items": [
+     {
+      "exerciseId": "kb-rack-carry",
+      "reps": null,
+      "seconds": 40,
+      "load": "medium",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "wk-strength-b",
+  "name": "Strength B · Hinge Power",
+  "focus": "strength",
+  "level": "intermediate",
+  "estMinutes": 45,
+  "kidFriendly": false,
+  "description": "Heavy deadlifts, powerful one-arm swings and high pulls, finishing with windmills for hip and shoulder control.",
+  "blocks": [
+   {
+    "name": "Warm-up",
+    "kind": "circuit",
+    "rounds": 2,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 30,
+    "items": [
+     {
+      "exerciseId": "kb-halo",
+      "reps": 5,
+      "seconds": null,
+      "load": "light",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-glute-bridge",
+      "reps": 10,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "kb-goblet-squat",
+      "reps": 5,
+      "seconds": null,
+      "load": "light",
+      "perSide": false,
+      "notes": "Pause at the bottom"
+     }
+    ],
+    "notes": "Easy pace. Get the hips and shoulders moving."
+   },
+   {
+    "name": "Power",
+    "kind": "sets",
+    "rounds": 5,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 60,
+    "items": [
+     {
+      "exerciseId": "kb-single-arm-swing",
+      "reps": 10,
+      "seconds": null,
+      "load": "heavy",
+      "perSide": true,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Strength",
+    "kind": "sets",
+    "rounds": 4,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 75,
+    "items": [
+     {
+      "exerciseId": "kb-deadlift",
+      "reps": 6,
+      "seconds": null,
+      "load": "heavy",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "kb-high-pull",
+      "reps": 6,
+      "seconds": null,
+      "load": "medium",
+      "perSide": true,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Control",
+    "kind": "sets",
+    "rounds": 3,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 45,
+    "items": [
+     {
+      "exerciseId": "kb-windmill",
+      "reps": 3,
+      "seconds": null,
+      "load": "light",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-side-plank",
+      "reps": null,
+      "seconds": 25,
+      "load": "bodyweight",
+      "perSide": true,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "wk-complex",
+  "name": "KB Complex AMRAP 15",
+  "focus": "mixed",
+  "level": "intermediate",
+  "estMinutes": 30,
+  "kidFriendly": false,
+  "description": "Clean, front squat, press and swing without setting the bell down. As many rounds as possible in 15 minutes.",
+  "blocks": [
+   {
+    "name": "Warm-up",
+    "kind": "circuit",
+    "rounds": 2,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 30,
+    "items": [
+     {
+      "exerciseId": "kb-halo",
+      "reps": 5,
+      "seconds": null,
+      "load": "light",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-glute-bridge",
+      "reps": 10,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "kb-goblet-squat",
+      "reps": 5,
+      "seconds": null,
+      "load": "light",
+      "perSide": false,
+      "notes": "Pause at the bottom"
+     }
+    ],
+    "notes": "Easy pace. Get the hips and shoulders moving."
+   },
+   {
+    "name": "Complex",
+    "kind": "amrap",
+    "rounds": 0,
+    "minutes": 15,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "kb-clean",
+      "reps": 5,
+      "seconds": null,
+      "load": "medium",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "kb-front-squat",
+      "reps": 5,
+      "seconds": null,
+      "load": "medium",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "kb-press",
+      "reps": 5,
+      "seconds": null,
+      "load": "medium",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "kb-swing",
+      "reps": 10,
+      "seconds": null,
+      "load": "medium",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": "Switch sides each round. Keep 1–2 reps in the tank."
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "wk-getup-flow",
+  "name": "Get-ups & Mobility Flow",
+  "focus": "skill",
+  "level": "beginner",
+  "estMinutes": 30,
+  "kidFriendly": false,
+  "description": "Slow Turkish get-ups and flowing bell work. Leaves you feeling better than when you started.",
+  "blocks": [
+   {
+    "name": "Prep",
+    "kind": "circuit",
+    "rounds": 2,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 20,
+    "items": [
+     {
+      "exerciseId": "kb-halo",
+      "reps": 5,
+      "seconds": null,
+      "load": "light",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "kb-figure-8",
+      "reps": 10,
+      "seconds": null,
+      "load": "light",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-inchworm",
+      "reps": 5,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Get-ups",
+    "kind": "sets",
+    "rounds": 5,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 45,
+    "items": [
+     {
+      "exerciseId": "kb-turkish-getup",
+      "reps": 1,
+      "seconds": null,
+      "load": "light",
+      "perSide": true,
+      "notes": ""
+     }
+    ],
+    "notes": "Own every position. Eyes on the bell."
+   },
+   {
+    "name": "Flow",
+    "kind": "circuit",
+    "rounds": 2,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 30,
+    "items": [
+     {
+      "exerciseId": "kb-windmill",
+      "reps": 3,
+      "seconds": null,
+      "load": "light",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-bird-dog",
+      "reps": 6,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-dead-bug",
+      "reps": 8,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": true,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "wk-mobility",
+  "name": "Mobility & Core Reset",
+  "focus": "mobility",
+  "level": "beginner",
+  "estMinutes": 20,
+  "kidFriendly": true,
+  "description": "A recovery day you can do with the kids: no heavy bells, lots of moving well.",
+  "blocks": [
+   {
+    "name": "Flow",
+    "kind": "circuit",
+    "rounds": 3,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 30,
+    "items": [
+     {
+      "exerciseId": "bw-inchworm",
+      "reps": 5,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-bird-dog",
+      "reps": 6,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-glute-bridge",
+      "reps": 12,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-dead-bug",
+      "reps": 8,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-side-plank",
+      "reps": null,
+      "seconds": 20,
+      "load": "bodyweight",
+      "perSide": true,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "wk-kids-ninja",
+  "name": "Ninja Warrior Circuit",
+  "focus": "kids",
+  "level": "beginner",
+  "estMinutes": 15,
+  "kidFriendly": true,
+  "description": "30 seconds on, 30 seconds off. Three rounds of ninja moves. Adults welcome.",
+  "blocks": [
+   {
+    "name": "Ninja intervals",
+    "kind": "intervals",
+    "rounds": 3,
+    "minutes": null,
+    "workSec": 30,
+    "restSec": 30,
+    "items": [
+     {
+      "exerciseId": "bw-frog-jump",
+      "reps": null,
+      "seconds": 30,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-bear-crawl",
+      "reps": null,
+      "seconds": 30,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-plank",
+      "reps": null,
+      "seconds": 30,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-skater",
+      "reps": null,
+      "seconds": 30,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-jumping-jack",
+      "reps": null,
+      "seconds": 30,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "wk-kids-animals",
+  "name": "Animal Moves Adventure",
+  "focus": "kids",
+  "level": "beginner",
+  "estMinutes": 15,
+  "kidFriendly": true,
+  "description": "Bear, crab, frog and inchworm — move like animals across the room and back.",
+  "blocks": [
+   {
+    "name": "Animal circuit",
+    "kind": "circuit",
+    "rounds": 3,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 45,
+    "items": [
+     {
+      "exerciseId": "bw-bear-crawl",
+      "reps": null,
+      "seconds": 30,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-crab-walk",
+      "reps": null,
+      "seconds": 30,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-frog-jump",
+      "reps": 8,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-inchworm",
+      "reps": 5,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-superman",
+      "reps": 8,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": "Pick a start line and a finish line."
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "wk-kids-relay",
+  "name": "Family Challenge AMRAP 10",
+  "focus": "kids",
+  "level": "beginner",
+  "estMinutes": 15,
+  "kidFriendly": true,
+  "description": "Everyone works at the same time for ten minutes. Count your rounds and try to beat them next week.",
+  "blocks": [
+   {
+    "name": "AMRAP",
+    "kind": "amrap",
+    "rounds": 0,
+    "minutes": 10,
+    "workSec": null,
+    "restSec": null,
+    "items": [
+     {
+      "exerciseId": "bw-squat",
+      "reps": 10,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-incline-pushup",
+      "reps": 5,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-mountain-climber",
+      "reps": 10,
+      "seconds": null,
+      "load": "bodyweight",
+      "perSide": true,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-jumping-jack",
+      "reps": null,
+      "seconds": 20,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "name": "Optional light bell (teens)",
+    "kind": "sets",
+    "rounds": 3,
+    "minutes": null,
+    "workSec": null,
+    "restSec": 45,
+    "items": [
+     {
+      "exerciseId": "kb-swing-light",
+      "reps": 10,
+      "seconds": null,
+      "load": "light",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": "Only with an adult coaching."
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "wk-family-tabata",
+  "name": "Family Tabata",
+  "focus": "conditioning",
+  "level": "beginner",
+  "estMinutes": 12,
+  "kidFriendly": true,
+  "description": "20 seconds hard, 10 seconds rest, eight rounds. Short, sweaty and silly.",
+  "blocks": [
+   {
+    "name": "Tabata",
+    "kind": "intervals",
+    "rounds": 4,
+    "minutes": null,
+    "workSec": 20,
+    "restSec": 10,
+    "items": [
+     {
+      "exerciseId": "bw-squat",
+      "reps": null,
+      "seconds": 20,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     },
+     {
+      "exerciseId": "bw-mountain-climber",
+      "reps": null,
+      "seconds": 20,
+      "load": "bodyweight",
+      "perSide": false,
+      "notes": ""
+     }
+    ],
+    "notes": "Alternate the two moves."
+   }
+  ],
+  "builtin": true
+ }
+]

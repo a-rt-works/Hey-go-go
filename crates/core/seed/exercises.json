@@ -1,0 +1,867 @@
+[
+ {
+  "id": "bw-pushup",
+  "name": "Push-up",
+  "equipment": "bodyweight",
+  "primary": "chest",
+  "secondary": [
+   "shoulders",
+   "arms",
+   "core"
+  ],
+  "difficulty": "beginner",
+  "set_type": "reps",
+  "description": "Hands under shoulders, body in a straight line from head to heels. Lower chest to just above the floor, elbows at ~45°, then press to full extension. Keep ribs tucked and glutes engaged.",
+  "notes": "Regress to incline push-ups on a bench or counter if wrists or shoulders complain.",
+  "default_reps": 10,
+  "default_seconds": null,
+  "default_rest": 60,
+  "tags": [
+   "horizontal-push"
+  ],
+  "kid_friendly": true
+ },
+ {
+  "id": "bw-incline-pushup",
+  "name": "Incline Push-up",
+  "equipment": "bodyweight",
+  "primary": "chest",
+  "secondary": [
+   "shoulders",
+   "arms"
+  ],
+  "difficulty": "beginner",
+  "set_type": "reps",
+  "description": "Hands on an elevated surface (bench, sturdy table, or counter). Same form as a standard push-up. The higher the incline, the easier.",
+  "notes": "Great joint-friendly entry point and shoulder warm-up.",
+  "default_reps": 12,
+  "default_seconds": null,
+  "default_rest": 45,
+  "tags": [],
+  "kid_friendly": true
+ },
+ {
+  "id": "bw-diamond-pushup",
+  "name": "Diamond Push-up",
+  "equipment": "bodyweight",
+  "primary": "arms",
+  "secondary": [
+   "chest",
+   "shoulders"
+  ],
+  "difficulty": "intermediate",
+  "set_type": "reps",
+  "description": "Hands close together forming a diamond under the chest. Elbows tracking back, not flared. Lower under control.",
+  "notes": "Skip if elbows are cranky; use close-grip push-ups instead.",
+  "default_reps": 8,
+  "default_seconds": null,
+  "default_rest": 60,
+  "tags": [],
+  "kid_friendly": false
+ },
+ {
+  "id": "bw-pike-pushup",
+  "name": "Pike Push-up",
+  "equipment": "bodyweight",
+  "primary": "shoulders",
+  "secondary": [
+   "arms",
+   "core"
+  ],
+  "difficulty": "intermediate",
+  "set_type": "reps",
+  "description": "From a downward-dog position, hips high, bend elbows to lower the crown of the head toward the floor, then press back up.",
+  "notes": "",
+  "default_reps": 8,
+  "default_seconds": null,
+  "default_rest": 60,
+  "tags": [
+   "vertical-push"
+  ],
+  "kid_friendly": false
+ },
+ {
+  "id": "bw-squat",
+  "name": "Bodyweight Squat",
+  "equipment": "bodyweight",
+  "primary": "legs",
+  "secondary": [
+   "glutes",
+   "core"
+  ],
+  "difficulty": "beginner",
+  "set_type": "reps",
+  "description": "Feet shoulder-width, toes slightly out. Sit hips back and down, knees tracking over toes, chest tall. Go as deep as you can keep a neutral spine.",
+  "notes": "",
+  "default_reps": 15,
+  "default_seconds": null,
+  "default_rest": 45,
+  "tags": [],
+  "kid_friendly": true
+ },
+ {
+  "id": "bw-reverse-lunge",
+  "name": "Reverse Lunge",
+  "equipment": "bodyweight",
+  "primary": "legs",
+  "secondary": [
+   "glutes",
+   "core"
+  ],
+  "difficulty": "beginner",
+  "set_type": "reps-each-side",
+  "description": "Step one foot back and lower until both knees are ~90°. Drive through the front heel to return.",
+  "notes": "Easier on the knees than forward lunges; a sensible default for mid-life programming.",
+  "default_reps": 10,
+  "default_seconds": null,
+  "default_rest": 60,
+  "tags": [],
+  "kid_friendly": true
+ },
+ {
+  "id": "bw-split-squat",
+  "name": "Bulgarian Split Squat",
+  "equipment": "bodyweight",
+  "primary": "legs",
+  "secondary": [
+   "glutes",
+   "core"
+  ],
+  "difficulty": "intermediate",
+  "set_type": "reps-each-side",
+  "description": "Rear foot on a bench, front foot far enough forward that the front knee stays over the mid-foot at the bottom. Lower straight down, drive up through the front heel.",
+  "notes": "",
+  "default_reps": 8,
+  "default_seconds": null,
+  "default_rest": 75,
+  "tags": [],
+  "kid_friendly": false
+ },
+ {
+  "id": "bw-step-up",
+  "name": "Step-up",
+  "equipment": "bodyweight",
+  "primary": "legs",
+  "secondary": [
+   "glutes"
+  ],
+  "difficulty": "beginner",
+  "set_type": "reps-each-side",
+  "description": "Step onto a knee-height box or bench. Drive through the heel - avoid pushing off the back foot. Lower with control.",
+  "notes": "",
+  "default_reps": 10,
+  "default_seconds": null,
+  "default_rest": 60,
+  "tags": [],
+  "kid_friendly": true
+ },
+ {
+  "id": "bw-glute-bridge",
+  "name": "Glute Bridge",
+  "equipment": "bodyweight",
+  "primary": "glutes",
+  "secondary": [
+   "posterior-chain",
+   "core"
+  ],
+  "difficulty": "beginner",
+  "set_type": "reps",
+  "description": "On your back, knees bent, feet flat. Squeeze glutes and drive hips up until shoulders, hips, and knees form a straight line. Pause, lower slowly.",
+  "notes": "Excellent for reactivating glutes after desk work.",
+  "default_reps": 15,
+  "default_seconds": null,
+  "default_rest": 30,
+  "tags": [],
+  "kid_friendly": true
+ },
+ {
+  "id": "bw-single-leg-bridge",
+  "name": "Single-leg Glute Bridge",
+  "equipment": "bodyweight",
+  "primary": "glutes",
+  "secondary": [
+   "posterior-chain"
+  ],
+  "difficulty": "intermediate",
+  "set_type": "reps-each-side",
+  "description": "Bridge with one foot on the floor, the other leg extended or knee hugged to chest. Keep hips square.",
+  "notes": "",
+  "default_reps": 10,
+  "default_seconds": null,
+  "default_rest": 45,
+  "tags": [],
+  "kid_friendly": false
+ },
+ {
+  "id": "bw-plank",
+  "name": "Front Plank",
+  "equipment": "bodyweight",
+  "primary": "core",
+  "secondary": [],
+  "difficulty": "beginner",
+  "set_type": "time",
+  "description": "Forearms under shoulders, body in a straight line from ankles to head. Squeeze glutes, tuck the ribs, breathe.",
+  "notes": "",
+  "default_reps": null,
+  "default_seconds": 40,
+  "default_rest": 30,
+  "tags": [],
+  "kid_friendly": true
+ },
+ {
+  "id": "bw-side-plank",
+  "name": "Side Plank",
+  "equipment": "bodyweight",
+  "primary": "core",
+  "secondary": [
+   "shoulders"
+  ],
+  "difficulty": "intermediate",
+  "set_type": "time-each-side",
+  "description": "On one forearm, stack the hips and shoulders. Lift hips until the body is a straight line. Drop to the knee as a regression.",
+  "notes": "",
+  "default_reps": null,
+  "default_seconds": 30,
+  "default_rest": 30,
+  "tags": [],
+  "kid_friendly": true
+ },
+ {
+  "id": "bw-dead-bug",
+  "name": "Dead Bug",
+  "equipment": "bodyweight",
+  "primary": "core",
+  "secondary": [],
+  "difficulty": "beginner",
+  "set_type": "reps",
+  "description": "On your back, arms reaching up, knees over hips. Extend opposite arm and leg slowly while pressing low back into the floor. Alternate.",
+  "notes": "Anti-extension core work that respects the lower back.",
+  "default_reps": 10,
+  "default_seconds": null,
+  "default_rest": 30,
+  "tags": [],
+  "kid_friendly": true
+ },
+ {
+  "id": "bw-bird-dog",
+  "name": "Bird Dog",
+  "equipment": "bodyweight",
+  "primary": "core",
+  "secondary": [
+   "glutes",
+   "back"
+  ],
+  "difficulty": "beginner",
+  "set_type": "reps-each-side",
+  "description": "On hands and knees, extend opposite arm and leg without rotating the hips. Pause, return with control.",
+  "notes": "",
+  "default_reps": 10,
+  "default_seconds": null,
+  "default_rest": 30,
+  "tags": [],
+  "kid_friendly": true
+ },
+ {
+  "id": "bw-hollow-hold",
+  "name": "Hollow Body Hold",
+  "equipment": "bodyweight",
+  "primary": "core",
+  "secondary": [],
+  "difficulty": "intermediate",
+  "set_type": "time",
+  "description": "On your back, lower back pressed to the floor, arms overhead, legs straight and low. Keep a crescent shape.",
+  "notes": "",
+  "default_reps": null,
+  "default_seconds": 25,
+  "default_rest": 45,
+  "tags": [],
+  "kid_friendly": true
+ },
+ {
+  "id": "bw-superman",
+  "name": "Superman Hold",
+  "equipment": "bodyweight",
+  "primary": "back",
+  "secondary": [
+   "glutes",
+   "posterior-chain"
+  ],
+  "difficulty": "beginner",
+  "set_type": "time",
+  "description": "Lie face down, arms overhead. Lift arms, chest, and legs off the floor and hold.",
+  "notes": "",
+  "default_reps": null,
+  "default_seconds": 20,
+  "default_rest": 30,
+  "tags": [],
+  "kid_friendly": true
+ },
+ {
+  "id": "bw-wall-sit",
+  "name": "Wall Sit",
+  "equipment": "bodyweight",
+  "primary": "legs",
+  "secondary": [],
+  "difficulty": "beginner",
+  "set_type": "time",
+  "description": "Back flat against a wall, thighs parallel to the floor, knees over ankles.",
+  "notes": "",
+  "default_reps": null,
+  "default_seconds": 45,
+  "default_rest": 45,
+  "tags": [],
+  "kid_friendly": true
+ },
+ {
+  "id": "bw-calf-raise",
+  "name": "Standing Calf Raise",
+  "equipment": "bodyweight",
+  "primary": "legs",
+  "secondary": [],
+  "difficulty": "beginner",
+  "set_type": "reps",
+  "description": "Rise onto the balls of the feet, pause at the top, lower under control. Elevate the toes on a step for more range.",
+  "notes": "",
+  "default_reps": 20,
+  "default_seconds": null,
+  "default_rest": 30,
+  "tags": [],
+  "kid_friendly": true
+ },
+ {
+  "id": "bw-mountain-climber",
+  "name": "Mountain Climber",
+  "equipment": "bodyweight",
+  "primary": "core",
+  "secondary": [
+   "shoulders",
+   "full-body"
+  ],
+  "difficulty": "beginner",
+  "set_type": "time",
+  "description": "From a push-up position, drive knees alternately toward the chest, keeping hips low and shoulders over the wrists.",
+  "notes": "",
+  "default_reps": null,
+  "default_seconds": 30,
+  "default_rest": 30,
+  "tags": [],
+  "kid_friendly": true
+ },
+ {
+  "id": "bw-inchworm",
+  "name": "Inchworm",
+  "equipment": "bodyweight",
+  "primary": "full-body",
+  "secondary": [
+   "core",
+   "shoulders"
+  ],
+  "difficulty": "beginner",
+  "set_type": "reps",
+  "description": "Hinge at the hips, walk the hands out to a plank, pause, walk the feet back toward the hands.",
+  "notes": "Fantastic dynamic warm-up.",
+  "default_reps": 8,
+  "default_seconds": null,
+  "default_rest": 30,
+  "tags": [],
+  "kid_friendly": true
+ },
+ {
+  "id": "kb-goblet-squat",
+  "name": "Kettlebell Goblet Squat",
+  "equipment": "kettlebell",
+  "primary": "legs",
+  "secondary": [
+   "glutes",
+   "core"
+  ],
+  "difficulty": "beginner",
+  "set_type": "reps",
+  "description": "Hold a kettlebell at chest height by the horns. Sit between the hips, knees tracking over toes, chest tall.",
+  "notes": "One of the best lower-body starting points for adults returning to training.",
+  "default_reps": 10,
+  "default_seconds": null,
+  "default_rest": 75,
+  "tags": [],
+  "kid_friendly": false
+ },
+ {
+  "id": "kb-deadlift",
+  "name": "Kettlebell Deadlift",
+  "equipment": "kettlebell",
+  "primary": "posterior-chain",
+  "secondary": [
+   "glutes",
+   "back"
+  ],
+  "difficulty": "beginner",
+  "set_type": "reps",
+  "description": "Kettlebell between the feet. Hinge at the hips, soft knees, flat back. Drive through the floor to stand tall, squeezing glutes at the top.",
+  "notes": "",
+  "default_reps": 10,
+  "default_seconds": null,
+  "default_rest": 75,
+  "tags": [],
+  "kid_friendly": false
+ },
+ {
+  "id": "kb-swing",
+  "name": "Kettlebell Swing (Russian)",
+  "equipment": "kettlebell",
+  "primary": "posterior-chain",
+  "secondary": [
+   "glutes",
+   "core"
+  ],
+  "difficulty": "intermediate",
+  "set_type": "reps",
+  "description": "Explosive hip hinge. Hike the bell between the thighs, snap the hips forward, letting the arms float the bell to chest height. It's a hinge, not a squat.",
+  "notes": "Cardio and posterior-chain strength in one. Prioritize hinge mechanics over volume.",
+  "default_reps": 15,
+  "default_seconds": null,
+  "default_rest": 60,
+  "tags": [],
+  "kid_friendly": false
+ },
+ {
+  "id": "kb-single-arm-swing",
+  "name": "Single-arm Kettlebell Swing",
+  "equipment": "kettlebell",
+  "primary": "posterior-chain",
+  "secondary": [
+   "core",
+   "shoulders"
+  ],
+  "difficulty": "intermediate",
+  "set_type": "reps-each-side",
+  "description": "Same swing mechanics, one hand. Resist rotation - the core has to work to keep the torso square.",
+  "notes": "",
+  "default_reps": 10,
+  "default_seconds": null,
+  "default_rest": 60,
+  "tags": [],
+  "kid_friendly": false
+ },
+ {
+  "id": "kb-clean",
+  "name": "Kettlebell Clean",
+  "equipment": "kettlebell",
+  "primary": "full-body",
+  "secondary": [
+   "posterior-chain",
+   "shoulders"
+  ],
+  "difficulty": "advanced",
+  "set_type": "reps-each-side",
+  "description": "From a swing, guide the bell around the forearm into the rack position. Elbow tucked, bell resting on the forearm, not banging the wrist.",
+  "notes": "",
+  "default_reps": 8,
+  "default_seconds": null,
+  "default_rest": 75,
+  "tags": [],
+  "kid_friendly": false
+ },
+ {
+  "id": "kb-press",
+  "name": "Kettlebell Strict Press",
+  "equipment": "kettlebell",
+  "primary": "shoulders",
+  "secondary": [
+   "arms",
+   "core"
+  ],
+  "difficulty": "intermediate",
+  "set_type": "reps-each-side",
+  "description": "From the rack, press overhead until the biceps is by the ear. Full lockout. Squeeze glutes, keep ribs down.",
+  "notes": "",
+  "default_reps": 6,
+  "default_seconds": null,
+  "default_rest": 75,
+  "tags": [],
+  "kid_friendly": false
+ },
+ {
+  "id": "kb-snatch",
+  "name": "Kettlebell Snatch",
+  "equipment": "kettlebell",
+  "primary": "full-body",
+  "secondary": [
+   "shoulders",
+   "posterior-chain"
+  ],
+  "difficulty": "advanced",
+  "set_type": "reps-each-side",
+  "description": "One motion from the hike to overhead. Punch through the bell at the top to avoid banging the wrist.",
+  "notes": "Skip unless shoulder mobility is strong and swing mechanics are dialled in.",
+  "default_reps": 8,
+  "default_seconds": null,
+  "default_rest": 90,
+  "tags": [],
+  "kid_friendly": false
+ },
+ {
+  "id": "kb-turkish-getup",
+  "name": "Turkish Get-up",
+  "equipment": "kettlebell",
+  "primary": "full-body",
+  "secondary": [
+   "core",
+   "shoulders"
+  ],
+  "difficulty": "advanced",
+  "set_type": "reps-each-side",
+  "description": "Seven positions from lying to standing while keeping a kettlebell locked out overhead. Move slowly, eyes on the bell.",
+  "notes": "Worth practicing light - it's a full-body diagnostic of stability and mobility.",
+  "default_reps": 3,
+  "default_seconds": null,
+  "default_rest": 90,
+  "tags": [],
+  "kid_friendly": false
+ },
+ {
+  "id": "kb-farmer-carry",
+  "name": "Kettlebell Farmer Carry",
+  "equipment": "kettlebell",
+  "primary": "full-body",
+  "secondary": [
+   "core",
+   "back"
+  ],
+  "difficulty": "beginner",
+  "set_type": "time",
+  "description": "Hold a kettlebell in each hand (or one for a suitcase carry). Walk tall, shoulders packed, ribs down.",
+  "notes": "",
+  "default_reps": null,
+  "default_seconds": 40,
+  "default_rest": 60,
+  "tags": [],
+  "kid_friendly": false
+ },
+ {
+  "id": "kb-row",
+  "name": "Kettlebell Bent-over Row",
+  "equipment": "kettlebell",
+  "primary": "back",
+  "secondary": [
+   "arms"
+  ],
+  "difficulty": "beginner",
+  "set_type": "reps-each-side",
+  "description": "Hinge at the hips, flat back. Row the bell to the hip, squeeze the shoulder blade. Lower under control.",
+  "notes": "",
+  "default_reps": 10,
+  "default_seconds": null,
+  "default_rest": 60,
+  "tags": [],
+  "kid_friendly": false
+ },
+ {
+  "id": "kb-halo",
+  "name": "Kettlebell Halo",
+  "equipment": "kettlebell",
+  "primary": "shoulders",
+  "secondary": [
+   "core"
+  ],
+  "difficulty": "beginner",
+  "set_type": "reps",
+  "description": "Hold the bell by the horns upside-down at chest height. Circle it slowly around the head, hugging close, alternate directions.",
+  "notes": "Gentle shoulder prep that most 40-somethings tolerate well.",
+  "default_reps": 10,
+  "default_seconds": null,
+  "default_rest": 30,
+  "tags": [],
+  "kid_friendly": false
+ },
+ {
+  "id": "kb-windmill",
+  "name": "Kettlebell Windmill",
+  "equipment": "kettlebell",
+  "primary": "core",
+  "secondary": [
+   "shoulders",
+   "posterior-chain"
+  ],
+  "difficulty": "intermediate",
+  "set_type": "reps-each-side",
+  "description": "Bell locked out overhead, eyes on the bell. Push the same-side hip out and hinge down, opposite hand reaching to the floor.",
+  "notes": "",
+  "default_reps": 5,
+  "default_seconds": null,
+  "default_rest": 60,
+  "tags": [],
+  "kid_friendly": false
+ },
+ {
+  "id": "kb-thruster",
+  "name": "Kettlebell Thruster",
+  "equipment": "kettlebell",
+  "primary": "full-body",
+  "secondary": [
+   "legs",
+   "shoulders"
+  ],
+  "difficulty": "intermediate",
+  "set_type": "reps",
+  "description": "Front-rack two kettlebells or a goblet. Squat, and as you drive up, press overhead using the momentum.",
+  "notes": "",
+  "default_reps": 8,
+  "default_seconds": null,
+  "default_rest": 75,
+  "tags": [],
+  "kid_friendly": false
+ },
+ {
+  "id": "kb-goblet-reverse-lunge",
+  "name": "Goblet Reverse Lunge",
+  "equipment": "kettlebell",
+  "primary": "legs",
+  "secondary": [
+   "glutes",
+   "core"
+  ],
+  "difficulty": "intermediate",
+  "set_type": "reps-each-side",
+  "description": "Hold a kettlebell at the chest. Step back into a lunge, driving through the front heel to return.",
+  "notes": "",
+  "default_reps": 8,
+  "default_seconds": null,
+  "default_rest": 75,
+  "tags": [],
+  "kid_friendly": false
+ },
+ {
+  "id": "kb-figure-8",
+  "name": "Kettlebell Figure-8",
+  "equipment": "kettlebell",
+  "primary": "core",
+  "secondary": [
+   "full-body"
+  ],
+  "difficulty": "beginner",
+  "set_type": "time",
+  "description": "Stand in a quarter-squat and pass the bell under and around the legs in a figure-8 pattern, keeping the spine neutral.",
+  "notes": "",
+  "default_reps": null,
+  "default_seconds": 30,
+  "default_rest": 30,
+  "tags": [],
+  "kid_friendly": false
+ },
+ {
+  "id": "kb-front-squat",
+  "name": "Double/Single KB Front Squat",
+  "equipment": "kettlebell",
+  "primary": "legs",
+  "secondary": [
+   "core",
+   "upper-back"
+  ],
+  "difficulty": "intermediate",
+  "set_type": "reps",
+  "description": "Clean the bell to the rack: handle in palm, bell resting on the forearm, elbow tucked. Sit between the hips with a tall chest, knees tracking over toes, then drive up through the whole foot.",
+  "notes": "Keep the rack tight; start with a goblet squat if the rack position is uncomfortable.",
+  "default_reps": 8,
+  "default_seconds": null,
+  "default_rest": 75,
+  "tags": [
+   "squat"
+  ],
+  "kid_friendly": false
+ },
+ {
+  "id": "kb-suitcase-deadlift",
+  "name": "Suitcase Deadlift",
+  "equipment": "kettlebell",
+  "primary": "legs",
+  "secondary": [
+   "core",
+   "grip"
+  ],
+  "difficulty": "beginner",
+  "set_type": "reps",
+  "description": "Bell beside one foot. Hinge and grip it, brace the trunk so you do not lean, and stand tall. Lower with control and switch sides each set.",
+  "notes": "Excellent anti-lean core work and a gentle introduction to loaded hinging.",
+  "default_reps": 8,
+  "default_seconds": null,
+  "default_rest": 60,
+  "tags": [
+   "hinge",
+   "anti-lateral-flexion"
+  ],
+  "kid_friendly": false
+ },
+ {
+  "id": "kb-high-pull",
+  "name": "KB High Pull",
+  "equipment": "kettlebell",
+  "primary": "back",
+  "secondary": [
+   "shoulders",
+   "glutes"
+  ],
+  "difficulty": "intermediate",
+  "set_type": "reps",
+  "description": "Start like a one-arm swing. As the hips snap, pull the elbow back and high, keeping the bell close, then let it return into the backswing.",
+  "notes": "The bridge between the swing and the snatch. Keep the shoulder packed.",
+  "default_reps": 10,
+  "default_seconds": null,
+  "default_rest": 60,
+  "tags": [
+   "hinge",
+   "pull",
+   "power"
+  ],
+  "kid_friendly": false
+ },
+ {
+  "id": "kb-rack-carry",
+  "name": "Front Rack Carry",
+  "equipment": "kettlebell",
+  "primary": "core",
+  "secondary": [
+   "upper-back",
+   "grip"
+  ],
+  "difficulty": "beginner",
+  "set_type": "time",
+  "description": "Clean one or two bells to the rack and walk tall with short, quiet steps. Breathe behind the brace.",
+  "notes": "Swap sides each round when using one bell.",
+  "default_reps": null,
+  "default_seconds": 40,
+  "default_rest": 60,
+  "tags": [
+   "carry"
+  ],
+  "kid_friendly": false
+ },
+ {
+  "id": "kb-swing-light",
+  "name": "Kid-Size Swing (light bell)",
+  "equipment": "kettlebell",
+  "primary": "glutes",
+  "secondary": [
+   "hamstrings",
+   "core"
+  ],
+  "difficulty": "beginner",
+  "set_type": "reps",
+  "description": "Same hinge pattern as an adult swing with a very light bell (4-6 kg). Focus on snapping the hips and standing tall like a plank at the top.",
+  "notes": "Teens and older kids only, with an adult coaching. Stop at the first sign of a rounded back.",
+  "default_reps": 10,
+  "default_seconds": null,
+  "default_rest": 45,
+  "tags": [
+   "hinge"
+  ],
+  "kid_friendly": true
+ },
+ {
+  "id": "bw-bear-crawl",
+  "name": "Bear Crawl",
+  "equipment": "bodyweight",
+  "primary": "core",
+  "secondary": [
+   "shoulders",
+   "legs"
+  ],
+  "difficulty": "beginner",
+  "set_type": "time",
+  "description": "Hands under shoulders, knees under hips and hovering an inch off the floor. Crawl forward moving opposite hand and foot together, keeping the back flat.",
+  "notes": "Kids love racing this one. Go backwards for a challenge.",
+  "default_reps": null,
+  "default_seconds": 30,
+  "default_rest": 30,
+  "tags": [
+   "crawl",
+   "locomotion"
+  ],
+  "kid_friendly": true
+ },
+ {
+  "id": "bw-jumping-jack",
+  "name": "Jumping Jacks",
+  "equipment": "bodyweight",
+  "primary": "full-body",
+  "secondary": [
+   "calves"
+  ],
+  "difficulty": "beginner",
+  "set_type": "time",
+  "description": "Jump the feet wide while raising the arms overhead, then jump back together. Land softly on the balls of the feet.",
+  "notes": "Swap for step-jacks for a no-impact version.",
+  "default_reps": null,
+  "default_seconds": 30,
+  "default_rest": 20,
+  "tags": [
+   "conditioning"
+  ],
+  "kid_friendly": true
+ },
+ {
+  "id": "bw-crab-walk",
+  "name": "Crab Walk",
+  "equipment": "bodyweight",
+  "primary": "arms",
+  "secondary": [
+   "shoulders",
+   "glutes",
+   "core"
+  ],
+  "difficulty": "beginner",
+  "set_type": "time",
+  "description": "Sit with hands behind you and feet flat, lift the hips, and walk on hands and feet. Keep the hips up.",
+  "notes": "Great shoulder mobility for kids and adults alike.",
+  "default_reps": null,
+  "default_seconds": 30,
+  "default_rest": 30,
+  "tags": [
+   "crawl",
+   "locomotion"
+  ],
+  "kid_friendly": true
+ },
+ {
+  "id": "bw-frog-jump",
+  "name": "Frog Jumps",
+  "equipment": "bodyweight",
+  "primary": "legs",
+  "secondary": [
+   "glutes"
+  ],
+  "difficulty": "beginner",
+  "set_type": "reps",
+  "description": "Squat low with hands near the floor, then jump forward and land softly back in the squat.",
+  "notes": "Count landings, not just jumps. Quiet feet means good control.",
+  "default_reps": 8,
+  "default_seconds": null,
+  "default_rest": 45,
+  "tags": [
+   "jump",
+   "squat"
+  ],
+  "kid_friendly": true
+ },
+ {
+  "id": "bw-skater",
+  "name": "Skater Hops",
+  "equipment": "bodyweight",
+  "primary": "legs",
+  "secondary": [
+   "glutes",
+   "calves"
+  ],
+  "difficulty": "beginner",
+  "set_type": "reps",
+  "description": "Hop sideways from one foot to the other, landing softly with a slight knee bend and the free foot sweeping behind.",
+  "notes": "Shorten the hop to make it easier.",
+  "default_reps": 12,
+  "default_seconds": null,
+  "default_rest": 30,
+  "tags": [
+   "jump",
+   "lateral"
+  ],
+  "kid_friendly": true
+ }
+]
