@@ -18,6 +18,8 @@ Your data stays on your own devices. There are no accounts and no tracking.
   - **Claude Code on this Mac**: The app runs the `claude` command in the background and uses your Claude sign-in. You need no API key. If a site blocks the download, Claude Code reads the page itself.
   - **Anthropic API key**: Paste a key from the Anthropic Console.
 - **Meal planner**: Plan breakfast, lunch, dinner and snacks for each day of the week. Click a planned meal to open its recipe. From there you can change the meal for that slot.
+- **Unit conversion**: Imported recipes can convert to your units: grams, millilitres and °C, or pounds, ounces and cups. Oven temperatures and pan sizes in the steps convert too. You can also convert any saved recipe from its menu.
+- **Cook mode**: A full-screen mode shows one step at a time, with the ingredients to tick off on the left. It can read each step aloud.
 - **Shopping list**: The app builds the list from the meal plan, merges amounts and groups items by store section.
 - **Food log**: Log a planned meal, a recipe or a quick entry. Track calories, protein, carbs, fat and body weight for each person.
 
@@ -32,8 +34,21 @@ Your data stays on your own devices. There are no accounts and no tracking.
 - **Pilates**: A Pilates session you can schedule and log. Set the minutes to match your class.
 - **Plan builder**: The app builds a plan of up to 8 weeks for each person. You choose kettlebells, cycling or both, plus experience level and days per week. You can also add rest days.
 - **Workout timer**: A full-screen timer with large text you can read from across the room. It handles sets, rest, EMOM, AMRAP and intervals. It tells each person which kettlebell weight to use. You can end a workout early and still save the sets you finished.
+- **Spoken cues**: The workout timer announces each exercise, the bell weight, rest and the last seconds. You choose the voice and speed in Settings.
 - **Progress**: Streaks, workouts per week, swing counts, plan completion, nutrition and weight charts.
 - **Your own workouts**: Edit any workout, or create your own for any sport.
+
+### Reminders
+The app sends system notifications from your plan. You choose which ones and when:
+- Today's training, for each person with a planned workout
+- When to start cooking dinner, based on the recipe's prep and cook time
+- A defrost reminder the night before a recipe with meat or fish
+- A reminder to log meals in the evening
+- A reminder to plan next week's meals
+- A weekend nudge when a weekly streak is at risk
+- "Rest is over" during a workout, when the app is in the background
+
+On a Mac, the app must be open, even in the background, to send reminders.
 
 ### Household
 - Each family member has their own avatar, nutrition targets and kettlebell weights. The app is built for two adults and two kids.

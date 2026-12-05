@@ -16,6 +16,7 @@
     "@mantine/notifications": "^7.17.8",
     "@tabler/icons-react": "^3.55.0",
     "@tauri-apps/api": "^2.1.1",
+    "@tauri-apps/plugin-notification": "^2.8.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "recharts": "^2.15.4"

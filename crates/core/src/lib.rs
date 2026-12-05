@@ -14,7 +14,9 @@ pub mod import;
 pub mod ingredients;
 pub mod models;
 pub mod seed;
+pub mod reminders;
 pub mod store;
+pub mod units;
 
 use anyhow::{anyhow, bail, Context, Result};
 use models::*;
@@ -83,6 +85,19 @@ impl App {
         Ok(Some(claude::Claude { backend: claude::Backend::Api { http: &self.http, api_key: key }, model: s.ai_model }))
     }
 
+    /// "metric" or "imperial" when imports should be converted, otherwise "".
+    fn import_units(&self) -> Result<String> {
+        let s = store::get_settings(&self.conn())?;
+        Ok(if s.convert_import_units { s.units } else { String::new() })
+    }
+
+    fn convert_import(res: &mut import::ImportResult, target: &str) {
+        let n = units::convert_recipe(&mut res.recipe, target);
+        if n > 0 {
+            res.method = format!("{} · {n} measurement{} converted to {target}", res.method, if n == 1 { "" } else { "s" });
+        }
+    }
+
     fn settings_json(&self, c: &Connection) -> Result<Value> {
         let s = store::get_settings(c)?;
         let env_key = std::env::var("ANTHROPIC_API_KEY").map(|k| !k.trim().is_empty()).unwrap_or(false);
@@ -138,6 +153,13 @@ impl App {
                 Ok(json!(store::list_members(&c)?))
             }
             "settings.get" => self.settings_json(&self.conn()),
+            "reminders.upcoming" => {
+                let parse = |k: &str| -> Result<chrono::NaiveDateTime> {
+                    let v: String = arg(&args, k)?;
+                    Ok(chrono::NaiveDateTime::parse_from_str(&v, "%Y-%m-%dT%H:%M:%S")?)
+                };
+                Ok(json!(reminders::upcoming(&self.conn(), parse("from")?, parse("to")?)?))
+            }
             "ai.checkClaudeCode" => {
                 let p = opt_arg::<String>(&args, "path").unwrap_or_default();
                 match claude_code::find(&p) {
@@ -181,16 +203,29 @@ impl App {
                 let url: String = arg(&args, "url")?;
                 let use_ai = opt_arg::<bool>(&args, "useAi").unwrap_or(true);
                 let ai = if use_ai { self.claude()? } else { None };
-                let res = import::import_url(&self.http, url.trim(), ai).await?;
+                let target = self.import_units()?;
+                let mut res = import::import_url(&self.http, url.trim(), ai, units::ai_hint(&target)).await?;
+                Self::convert_import(&mut res, &target);
                 let saved = store::save_recipe(&self.conn(), res.recipe)?;
                 Ok(json!({ "recipe": saved, "method": res.method, "warnings": res.warnings }))
             }
             "recipes.importText" => {
                 let text: String = arg(&args, "text")?;
                 let ai = self.claude()?.ok_or_else(|| anyhow!("Set up AI recipe import in Settings to import from text."))?;
-                let res = import::import_text(&text, ai).await?;
+                let target = self.import_units()?;
+                let mut res = import::import_text(&text, ai, units::ai_hint(&target)).await?;
+                Self::convert_import(&mut res, &target);
                 let saved = store::save_recipe(&self.conn(), res.recipe)?;
                 Ok(json!({ "recipe": saved, "method": res.method, "warnings": res.warnings }))
+            }
+            "recipes.convertUnits" => {
+                let id: String = arg(&args, "id")?;
+                let to: String = arg(&args, "to")?;
+                let c = self.conn();
+                let mut r = store::get_recipe(&c, &id)?;
+                let n = units::convert_recipe(&mut r, &to);
+                let saved = store::save_recipe(&c, r)?;
+                Ok(json!({ "recipe": saved, "changed": n }))
             }
             "recipes.estimateNutrition" => {
                 let id: String = arg(&args, "id")?;

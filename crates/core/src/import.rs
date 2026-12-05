@@ -46,13 +46,13 @@ pub async fn fetch_page(http: &reqwest::Client, url: &str) -> Result<String> {
     Ok(resp.text().await?)
 }
 
-pub async fn import_url(http: &reqwest::Client, url: &str, ai: Option<Claude<'_>>) -> Result<ImportResult> {
+pub async fn import_url(http: &reqwest::Client, url: &str, ai: Option<Claude<'_>>, hint: &str) -> Result<ImportResult> {
     let html = match fetch_page(http, url).await {
         Ok(h) => h,
         // Some sites block simple downloads. Claude Code can fetch the page itself.
         Err(e) => match &ai {
             Some(ai) if ai.is_claude_code() => {
-                let v = ai.structured_from_url(claude::RECIPE_SYSTEM, url, claude::recipe_schema()).await?;
+                let v = ai.structured_from_url(&system_with(hint), url, claude::recipe_schema()).await?;
                 if v["is_recipe"] == false {
                     bail!("Claude could not find a recipe on that page.");
                 }
@@ -78,7 +78,7 @@ pub async fn import_url(http: &reqwest::Client, url: &str, ai: Option<Claude<'_>
         (Some(ld), Some(ai)) => {
             // Small, clean input: let Claude normalise it and estimate nutrition.
             let input = format!("Source URL: {url}\n\nschema.org Recipe data from the page:\n{}", serde_json::to_string_pretty(&ld)?);
-            match ai_extract(&ai, input).await {
+            match ai_extract(&ai, input, hint).await {
                 Ok(r) => ImportResult { recipe: r, method: format!("Recipe data + {}", ai.label()), warnings: vec![] },
                 Err(e) => {
                     warnings.push(format!("Claude could not refine the recipe ({e}); used the page's recipe data."));
@@ -94,7 +94,7 @@ pub async fn import_url(http: &reqwest::Client, url: &str, ai: Option<Claude<'_>
                 warnings.push("The page was very long, so only the first part was read.".into());
             }
             let input = format!("Source URL: {url}\n\nVisible text of the web page:\n{text}");
-            ImportResult { recipe: ai_extract(&ai, input).await?, method: ai.label().into(), warnings: vec![] }
+            ImportResult { recipe: ai_extract(&ai, input, hint).await?, method: ai.label().into(), warnings: vec![] }
         }
         (None, None) => bail!(
             "This page has no machine-readable recipe. Set up AI recipe import in Settings so Claude can read it."
@@ -113,9 +113,9 @@ pub async fn import_url(http: &reqwest::Client, url: &str, ai: Option<Claude<'_>
     Ok(result)
 }
 
-pub async fn import_text(text: &str, ai: Claude<'_>) -> Result<ImportResult> {
+pub async fn import_text(text: &str, ai: Claude<'_>, hint: &str) -> Result<ImportResult> {
     let input = format!("Recipe text pasted by the user:\n{text}");
-    let recipe = ai_extract(&ai, input).await?;
+    let recipe = ai_extract(&ai, input, hint).await?;
     Ok(ImportResult { recipe, method: ai.label().into(), warnings: vec![] })
 }
 
@@ -129,12 +129,16 @@ pub async fn estimate_nutrition(recipe: &Recipe, ai: Claude<'_>) -> Result<Nutri
         lines.join("\n"),
         recipe.steps.join("\n")
     );
-    let v = ai_extract(&ai, input).await?;
+    let v = ai_extract(&ai, input, "").await?;
     Ok(v.nutrition)
 }
 
-async fn ai_extract(ai: &Claude<'_>, input: String) -> Result<Recipe> {
-    let v = ai.structured(claude::RECIPE_SYSTEM, input, claude::recipe_schema()).await?;
+fn system_with(hint: &str) -> String {
+    if hint.is_empty() { claude::RECIPE_SYSTEM.to_string() } else { format!("{}\n\n{hint}", claude::RECIPE_SYSTEM) }
+}
+
+async fn ai_extract(ai: &Claude<'_>, input: String, hint: &str) -> Result<Recipe> {
+    let v = ai.structured(&system_with(hint), input, claude::recipe_schema()).await?;
     if v["is_recipe"] == false {
         bail!("Claude could not find a recipe in that content.");
     }

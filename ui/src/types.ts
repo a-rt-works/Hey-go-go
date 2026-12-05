@@ -7,6 +7,11 @@ export interface Member {
 export interface Settings {
   householdName: string; units: "metric" | "imperial"; aiModel: string; anthropicApiKey: string;
   ownedBells: number[]; weekStartsMonday: boolean; hasApiKey?: boolean; hasAi?: boolean; aiProvider: "api" | "claudeCode"; claudeCodePath: string; claudeCodeFound?: string | null;
+  convertImportUnits: boolean; notifications: NotificationSettings;
+}
+export interface NotificationSettings {
+  enabled: boolean; workout: boolean; workoutTime: string; cook: boolean; dinnerTime: string; cookLead: number;
+  defrost: boolean; defrostTime: string; logMeals: boolean; logTime: string; planWeek: boolean; planDay: number; planTime: string; streak: boolean;
 }
 export interface Ingredient { qty: number | null; unit: string; item: string; note: string; raw: string; group: string }
 export interface Nutrition { calories: number | null; protein: number | null; carbs: number | null; fat: number | null; fiber: number | null }

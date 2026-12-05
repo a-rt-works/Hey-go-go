@@ -7,6 +7,8 @@ import { call } from "../api";
 import type { Exercise, LoggedSet, Workout } from "../types";
 import { Avatar, attempt, choose, navigate, query, useApp, useData } from "../ui";
 import { beep, cls, kgLabel, loadKg, mmss, today } from "../util";
+import { sayable, speak, stopSpeaking, voicePrefs } from "../speech";
+import { notify } from "../notify";
 import { exName, flatten, sportIcon, type Step } from "./workoutUtil";
 
 function useWakeLock() {
@@ -61,6 +63,50 @@ export default function Runner({ workoutId }: { workoutId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i, steps]);
 
+  // ---------- spoken cues ----------
+  const cues = useMemo(() => voicePrefs().workoutCues, []);
+  const say = (t: string, queue = false) => { if (cues) speak(sayable(t), { queue }); };
+  useEffect(() => () => stopSpeaking(), []);
+  const duration = (sec: number) => (sec < 90 ? `${sec} seconds` : `${Math.round(sec / 60)} minutes`);
+  const describe = (s: Step | undefined): string => {
+    if (!s) return "the finish";
+    if (s.type === "work") {
+      const dose = s.reps != null ? `${s.reps} reps` : s.seconds != null ? duration(s.seconds) : "";
+      return `${exName(exMap, s.item.exerciseId)}${dose ? `, ${dose}` : ""}${s.item.perSide ? " each side" : ""}`;
+    }
+    if (s.type === "emom") return `minute ${s.minute} of ${s.totalMinutes}`;
+    if (s.type === "amrap") return `as many rounds as possible, ${duration(s.seconds)}`;
+    return "rest";
+  };
+  useEffect(() => {
+    if (!step || !member) return;
+    if (step.type === "work") {
+      const kg = loadKg(step.item.load, member);
+      const bell = kg != null ? `. ${step.item.load} bell, ${kgLabel(kg, settings)}` : "";
+      say(`${describe(step)}${bell}.${step.round > 1 || step.totalRounds > 1 ? ` Round ${step.round} of ${step.totalRounds}.` : ""}`);
+    } else if (step.type === "rest") {
+      const nxt = steps.slice(i + 1).find((x) => x.type !== "rest");
+      say(`Rest, ${duration(step.seconds)}. Next: ${describe(nxt)}.`);
+    } else if (step.type === "emom") {
+      say(`Minute ${step.minute} of ${step.totalMinutes}. ${step.block.items.map((it) => `${it.reps ?? ""} ${exName(exMap, it.exerciseId)}`).join(", ")}.`);
+    } else if (step.type === "amrap") {
+      say(`As many rounds as possible in ${duration(step.seconds)}: ${step.block.items.map((it) => `${it.reps ?? ""} ${exName(exMap, it.exerciseId)}`).join(", ")}.`);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [i, steps]);
+  useEffect(() => {
+    if (!running || paused || !step) return;
+    const total = step.type === "rest" ? step.seconds : step.type === "work" ? step.seconds ?? 0 : step.type === "amrap" ? step.seconds : 60;
+    if (remaining === 10 && total >= 30) say("10 seconds", true);
+    if (remaining === 3) say("3, 2, 1", true);
+    if (step.type === "work" && step.seconds && step.seconds >= 300 && remaining === Math.floor(step.seconds / 2)) say("Halfway", true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [remaining]);
+  useEffect(() => {
+    if (finished && member) say(`Workout complete. Great job, ${member.name}!`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finished]);
+
   // The clock.
   useEffect(() => {
     if (!running || paused) return;
@@ -83,6 +129,7 @@ export default function Runner({ workoutId }: { workoutId: string }) {
     if (step.type === "work" && step.seconds != null) logWork(step, null, step.seconds);
     if (step.type === "emom") logEmom(step);
     if (step.type === "amrap") logAmrap(step);
+    if (step.type === "rest" && document.hidden) notify("Rest is over", `Next: ${describe(steps.slice(i + 1).find((x) => x.type !== "rest"))}`);
     next();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remaining, running]);

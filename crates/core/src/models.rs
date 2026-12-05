@@ -43,6 +43,9 @@ pub struct Settings {
     pub ai_provider: String,
     /// Optional full path to the `claude` command. Empty means find it automatically.
     pub claude_code_path: String,
+    /// Convert imported recipes to the household's units.
+    pub convert_import_units: bool,
+    pub notifications: crate::reminders::NotificationSettings,
     /// Kettlebells the household owns, in kg.
     pub owned_bells: Vec<f64>,
     pub week_starts_monday: bool,

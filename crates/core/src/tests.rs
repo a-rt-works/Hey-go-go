@@ -250,3 +250,41 @@ async fn cycling_plan_with_rest_days() {
     assert_eq!(ids.len(), 4);
     assert_eq!(ids.iter().filter(|w| w.starts_with("cy-")).count(), 2);
 }
+
+#[tokio::test]
+async fn reminders_from_plan_and_schedule() {
+    let app = App::in_memory().unwrap();
+    let members = app
+        .dispatch("household.setup", json!({ "name": "Test", "members": [{ "name": "Ana", "kind": "adult" }, { "name": "Bo", "kind": "adult" }] }))
+        .await
+        .unwrap();
+    let ana = members[0]["id"].as_str().unwrap().to_string();
+    app.dispatch("schedule.save", json!({ "entry": { "memberId": ana, "date": "2026-12-12", "workoutId": "cy-hiit-3030", "status": "planned" } })).await.unwrap();
+    let recipes = app.dispatch("recipes.list", json!({})).await.unwrap();
+    let chicken = recipes
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["ingredients"].as_array().unwrap().iter().any(|i| {
+            let t = i["item"].as_str().unwrap_or("").to_lowercase();
+            t.contains("chicken") && !t.contains("cooked") && !t.contains("stock")
+        }))
+        .unwrap();
+    app.dispatch("plan.save", json!({ "entry": { "date": "2026-12-12", "slot": "dinner", "recipeId": chicken["id"], "servings": 4, "memberIds": [] } })).await.unwrap();
+
+    let r = app.dispatch("reminders.upcoming", json!({ "from": "2026-12-11T00:00:00", "to": "2026-12-13T00:00:00" })).await.unwrap();
+    let ids: Vec<&str> = r.as_array().unwrap().iter().map(|x| x["id"].as_str().unwrap()).collect();
+    println!("{r:#}");
+    assert!(ids.contains(&"workout:2026-12-12"));
+    assert!(ids.iter().any(|i| i.starts_with("cook:")));
+    assert!(ids.contains(&"defrost:2026-12-11"));
+    assert!(ids.contains(&"log:2026-12-11"));
+    assert!(ids.contains(&"plan:2026-12-12") == false, "Saturday is not the plan day");
+
+    // Turning reminders off silences them.
+    let mut s = app.dispatch("settings.get", json!({})).await.unwrap();
+    s["notifications"]["enabled"] = json!(false);
+    app.dispatch("settings.save", json!({ "settings": s })).await.unwrap();
+    let r = app.dispatch("reminders.upcoming", json!({ "from": "2026-12-11T00:00:00", "to": "2026-12-13T00:00:00" })).await.unwrap();
+    assert_eq!(r.as_array().unwrap().len(), 0);
+}

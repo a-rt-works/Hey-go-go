@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Accordion, Alert, Badge, Box, Button, Card, Code, FileButton, Group, Modal, MultiSelect, NumberInput, PasswordInput, SegmentedControl, Select,
-  SimpleGrid, Stack, Text, TextInput,
+  SimpleGrid, Slider, Stack, Switch, Text, TextInput,
 } from "@mantine/core";
-import { IconCloud, IconDatabase, IconDownload, IconPlus, IconSparkles, IconTerminal2, IconTrash, IconUpload, IconUsers } from "@tabler/icons-react";
+import { IconBell, IconCloud, IconPlayerPlay, IconVolume, IconDatabase, IconDownload, IconPlus, IconSparkles, IconTerminal2, IconTrash, IconUpload, IconUsers } from "@tabler/icons-react";
 import { call, serverUrl, setServerUrl, testServer, transportLabel } from "../api";
-import type { Member, Settings } from "../types";
+import type { Member, NotificationSettings, Settings } from "../types";
+import { loadVoices, saveVoicePrefs, speak, speechSupported, voicePrefs, type VoicePrefs } from "../speech";
+import { notificationsAvailable, notify } from "../notify";
 import { Avatar, PageHeader, ask, attempt, toast, useApp } from "../ui";
 import { AVATARS, COLORS, KB_SIZES, defaultTargets, fromKg } from "../util";
 import { AvatarPicker } from "./Onboarding";
@@ -57,6 +59,85 @@ function MemberEditor({ m, onClose }: { m: Member; onClose: (changed: boolean) =
         </Group>
       </Stack>
     </Modal>
+  );
+}
+
+function TimeField({ label, value, onChange, disabled }: { label: string; value: string; onChange: (v: string) => void; disabled?: boolean }) {
+  return <TextInput type="time" label={label} value={value} disabled={disabled} onChange={(e) => onChange(e.currentTarget.value)} w={130} />;
+}
+
+function RemindersCard({ s, setS, save }: { s: Settings; setS: (s: Settings) => void; save: () => void }) {
+  const n = s.notifications;
+  const set = (p: Partial<NotificationSettings>) => setS({ ...s, notifications: { ...n, ...p } });
+  const row = (key: keyof NotificationSettings, title: string, desc: string, extra?: React.ReactNode) => (
+    <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm" py={6}>
+      <Switch disabled={!n.enabled} checked={n[key] as boolean} onChange={(e) => set({ [key]: e.currentTarget.checked } as Partial<NotificationSettings>)}
+        label={<Text fw={650}>{title}</Text>} description={desc} style={{ flex: 1, minWidth: 240 }} />
+      {extra}
+    </Group>
+  );
+  const test = async () => {
+    if (!notificationsAvailable()) return toast("Notifications work in the desktop and phone app.", true);
+    if (await notify("Hey Go Go", "Reminders are working. 🎉")) toast("Test notification sent");
+    else toast("Notifications are turned off for Hey Go Go. Turn them on in System Settings → Notifications.", true);
+  };
+  return (
+    <Card>
+      <Group justify="space-between" mb="xs">
+        <Text fw={800}><IconBell size={18} style={{ verticalAlign: -3 }} /> Reminders</Text>
+        <Switch checked={n.enabled} onChange={(e) => set({ enabled: e.currentTarget.checked })} label="On" />
+      </Group>
+      <Text size="sm" c="dimmed" mb="sm">The app sends system notifications from your plan. On a Mac it needs to be open, even in the background.</Text>
+      <Stack gap={0}>
+        {row("workout", "Today's training", "Who is training today, and which workout.", <TimeField label="At" value={n.workoutTime} disabled={!n.enabled || !n.workout} onChange={(v) => set({ workoutTime: v })} />)}
+        {row("cook", "Start cooking", "Uses the recipe's prep and cook time to tell you when to start.",
+          <Group gap="xs"><TimeField label="Dinner at" value={n.dinnerTime} disabled={!n.enabled || !n.cook} onChange={(v) => set({ dinnerTime: v })} />
+            <NumberInput label="Extra min" value={n.cookLead} min={0} max={60} w={100} disabled={!n.enabled || !n.cook} onChange={(v) => set({ cookLead: Number(v) || 0 })} /></Group>)}
+        {row("defrost", "Defrost reminder", "The night before a recipe with meat or fish.", <TimeField label="At" value={n.defrostTime} disabled={!n.enabled || !n.defrost} onChange={(v) => set({ defrostTime: v })} />)}
+        {row("logMeals", "Log your meals", "When an adult has not logged any food that day.", <TimeField label="At" value={n.logTime} disabled={!n.enabled || !n.logMeals} onChange={(v) => set({ logTime: v })} />)}
+        {row("planWeek", "Plan next week", "When fewer than 5 dinners are planned for next week.",
+          <Group gap="xs"><Select label="On" w={130} disabled={!n.enabled || !n.planWeek} value={String(n.planDay)} onChange={(v) => v && set({ planDay: Number(v) })}
+            data={["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d, i) => ({ value: String(i), label: d }))} />
+            <TimeField label="At" value={n.planTime} disabled={!n.enabled || !n.planWeek} onChange={(v) => set({ planTime: v })} /></Group>)}
+        {row("streak", "Streak at risk", "On Saturday, for anyone who has not trained yet that week.")}
+      </Stack>
+      <Group justify="flex-end" mt="md">
+        <Button variant="default" onClick={test}>Send a test</Button>
+        <Button onClick={save}>Save</Button>
+      </Group>
+    </Card>
+  );
+}
+
+function VoiceCard() {
+  const [p, setP] = useState<VoicePrefs>(voicePrefs);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  useEffect(() => { loadVoices().then(setVoices); }, []);
+  const update = (x: Partial<VoicePrefs>) => { const next = { ...p, ...x }; setP(next); saveVoicePrefs(next); };
+  const lang = navigator.language.slice(0, 2);
+  const sorted = [...voices].sort((a, b) => Number(b.lang.startsWith(lang)) - Number(a.lang.startsWith(lang)) || a.name.localeCompare(b.name));
+  if (!speechSupported()) return null;
+  return (
+    <Card>
+      <Text fw={800} mb="xs"><IconVolume size={18} style={{ verticalAlign: -3 }} /> Voice</Text>
+      <Text size="sm" c="dimmed" mb="md">The workout timer and cook mode can speak. These choices are saved on this device. Add more voices in System Settings → Accessibility → Spoken Content.</Text>
+      <SimpleGrid cols={{ base: 1, sm: 2 }}>
+        <Select label="Voice" searchable value={p.voiceURI} onChange={(v) => update({ voiceURI: v ?? "" })}
+          data={[{ value: "", label: "System default" }, ...sorted.map((v) => ({ value: v.voiceURI, label: `${v.name} (${v.lang})` }))]} />
+        <Box>
+          <Text size="sm" fw={500} mb={10}>Speed</Text>
+          <Slider min={0.6} max={1.4} step={0.05} value={p.rate} onChange={(v) => update({ rate: v })}
+            marks={[{ value: 0.6, label: "Slow" }, { value: 1, label: "Normal" }, { value: 1.4, label: "Fast" }]} label={(v) => `${v.toFixed(2)}×`} />
+        </Box>
+      </SimpleGrid>
+      <Stack gap="xs" mt="xl">
+        <Switch checked={p.workoutCues} onChange={(e) => update({ workoutCues: e.currentTarget.checked })} label="Spoken cues in the workout timer" description="Announces each exercise, rest and the last seconds." />
+        <Switch checked={p.cookReading} onChange={(e) => update({ cookReading: e.currentTarget.checked })} label="Read steps aloud in cook mode" description="Reads each step as you move to it. You can also turn it off inside cook mode." />
+      </Stack>
+      <Group justify="flex-end" mt="md">
+        <Button variant="default" leftSection={<IconPlayerPlay size={16} />} onClick={() => speak("Ten kettlebell swings. Medium bell, sixteen kilos. Three, two, one, go!", { prefs: p })}>Test voice</Button>
+      </Group>
+    </Card>
   );
 }
 
@@ -139,6 +220,9 @@ export default function SettingsPage() {
             </Box>
             <MultiSelect label="Kettlebells we own" data={KB_SIZES.map((k) => ({ value: String(k), label: `${k} kg` }))} value={s.ownedBells.map(String)}
               onChange={(v) => setS({ ...s, ownedBells: v.map(Number).sort((a, b) => a - b) })} />
+            <Switch mt={{ sm: 30 }} checked={s.convertImportUnits} onChange={(e) => setS({ ...s, convertImportUnits: e.currentTarget.checked })}
+              label={`Convert imported recipes to ${s.units === "imperial" ? "lb, oz and cups" : "grams, ml and °C"}`}
+              description="Applies to recipes imported from now on." />
           </SimpleGrid>
           <Group justify="flex-end" mt="md"><Button onClick={() => save()}>Save</Button></Group>
         </Card>
@@ -195,6 +279,9 @@ export default function SettingsPage() {
             </Stack>
           )}
         </Card>
+
+        <RemindersCard s={s} setS={setS} save={() => save()} />
+        <VoiceCard />
 
         <Card>
           <Text fw={800} mb="xs"><IconCloud size={18} style={{ verticalAlign: -3 }} /> Sync between devices</Text>
