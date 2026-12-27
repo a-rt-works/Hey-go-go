@@ -8,7 +8,7 @@
 //!   GET  /                the web UI (when --ui points at the built `ui/dist`)
 
 use axum::{
-    extract::{Path, State},
+    extract::{DefaultBodyLimit, Path, State},
     http::StatusCode,
     response::{IntoResponse, Response},
     routing::{get, post},
@@ -66,6 +66,8 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/:cmd", post(api))
         .route("/health", get(|| async { "ok" }))
         .with_state(app)
+        // Receipts, warranty photos and backups are larger than the default 2 MB limit.
+        .layer(DefaultBodyLimit::max(64 * 1024 * 1024))
         .layer(CorsLayer::permissive());
     if let Some(ui) = &opts.ui {
         router = router.fallback_service(ServeDir::new(ui));

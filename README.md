@@ -1,7 +1,8 @@
 # Hey Go Go
 
-A family app for food, meal plans and training.
+A family app for food, meal plans, training and the home.
 It covers kettlebells, cycling and Pilates.
+It also covers chores with reward points, home maintenance, and appliance receipts and warranties.
 It is built in Rust with a SQLite database, and it runs as a macOS app.
 The code is ready for iOS and Android.
 
@@ -38,8 +39,28 @@ Your data stays on your own devices. There are no accounts and no tracking.
 - **Progress**: Streaks, workouts per week, swing counts, plan completion, nutrition and weight charts.
 - **Your own workouts**: Edit any workout, or create your own for any sport.
 
+### Home
+- **Chores and rewards**: Children earn points for chores and spend the points on rewards that you choose.
+  - A chore repeats every day, once a week, or any time.
+  - A chore is for every child, or for the people you name.
+  - A chore that a child ticks off waits for an adult to approve it. You can turn this rule off.
+  - Adults give bonus points or take points away. Children can also earn points for each finished workout.
+  - The history lists every point earned and spent.
+  - The app has no passwords. Anyone who chooses an adult in "Who's using the app?" can approve chores.
+- **Home maintenance**: Reminders for jobs such as changing the water filter or cleaning the gutters.
+  - A task repeats every few days, weeks, months or years, or happens once.
+  - When you mark a task as done, the next date counts from that day.
+  - You can record who did the work, the cost and notes.
+  - A list of common tasks gets you started.
+- **Appliances and warranties**: A catalog of your appliances, with brand, model, serial number, purchase date, price and warranty end date.
+  - Attach photos or PDFs of receipts, warranties and manuals. On a phone, you can take a photo.
+  - The app stores the files in its database, so the backup includes them. The limit is 12 MB for each file.
+  - Each appliance records its fuel: electric, gas, oil or wood.
+  - For an old appliance, the app shows a replacement plan. For gas and oil appliances, the plan names an electric option.
+  - You can link maintenance tasks to an appliance.
+
 ### Reminders
-The app sends system notifications from your plan. You choose which ones and when:
+The app sends system notifications from your plan and your home tasks. You choose which ones and when:
 - Today's training, for each person with a planned workout
 - When to start cooking dinner, based on the recipe's prep and cook time
 - A defrost reminder the night before a recipe with meat or fish
@@ -47,6 +68,9 @@ The app sends system notifications from your plan. You choose which ones and whe
 - A reminder to plan next week's meals
 - A weekend nudge when a weekly streak is at risk
 - "Rest is over" during a workout, when the app is in the background
+- A home maintenance task on the day it is due, then once a week while it is late
+- A warranty that ends in 30 days
+- Daily chores that a child has not done yet
 
 On a Mac, the app must be open, even in the background, to send reminders.
 
@@ -66,13 +90,21 @@ On a Mac, the app must be open, even in the background, to send reminders.
 | ![Workout timer](docs/screenshots/14-runner-set.png) | ![Rest timer](docs/screenshots/15-runner-rest.png) |
 | ![Progress](docs/screenshots/10-progress.png) | ![Dark mode](docs/screenshots/16-today-dark.png) |
 
+The home screens:
+
+| | |
+|---|---|
+| ![Chores](docs/screenshots/21-chores.png) | ![Rewards](docs/screenshots/22-rewards.png) |
+| ![Home maintenance](docs/screenshots/23-maintenance.png) | ![Appliances](docs/screenshots/24-appliances.png) |
+| ![Appliance](docs/screenshots/25-appliance-detail.png) | |
+
 On a phone:
 
 | | | | |
 |---|---|---|---|
 | ![Phone today](docs/screenshots/17-phone-today.png) | ![Phone meal plan](docs/screenshots/18-phone-plan.png) | ![Phone recipe](docs/screenshots/19-phone-recipe.png) | ![Phone training](docs/screenshots/20-phone-training.png) |
 
-The screenshots use a made-up demo family. All 20 screens are in [docs/screenshots](docs/screenshots).
+The screenshots use a made-up demo family. All 25 screens are in [docs/screenshots](docs/screenshots).
 
 ## How it is built
 
@@ -192,6 +224,10 @@ npx tauri android dev
 - Pairing new devices with a QR code.
 - Apple Health and Android Health Connect: read weight and workouts, and write finished workouts and meals.
 - Recipe photos from the phone camera.
+- Read a receipt photo with Claude to fill in the appliance details.
+- A parent PIN for approving chores.
+- Sponsored replacement suggestions from vendors, clearly marked as ads. The first focus is replacing gas appliances with electric ones. The app would match suggestions on the device, so household data stays private.
+- A possible new name and home at our.homes.
 
 ## Development
 

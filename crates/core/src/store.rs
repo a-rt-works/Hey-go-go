@@ -29,6 +29,7 @@ pub fn get_settings(c: &Connection) -> Result<Settings> {
         claude_code_path: get("claude_code_path"),
         convert_import_units: get("convert_import_units") != "false",
         notifications: map.get("notifications").and_then(|v| serde_json::from_str(v).ok()).unwrap_or_default(),
+        rewards: map.get("rewards").and_then(|v| serde_json::from_str(v).ok()).unwrap_or_default(),
         owned_bells: from_json(&map.get("owned_bells").cloned().unwrap_or_else(|| "[8,12,16,24]".into())),
         week_starts_monday: get("week_starts_monday") != "false",
     })
@@ -44,6 +45,7 @@ pub fn save_settings(c: &Connection, s: &Settings) -> Result<()> {
         ("claude_code_path", s.claude_code_path.trim().to_string()),
         ("convert_import_units", s.convert_import_units.to_string()),
         ("notifications", to_json(&s.notifications)),
+        ("rewards", to_json(&s.rewards)),
         ("owned_bells", to_json(&s.owned_bells)),
         ("week_starts_monday", s.week_starts_monday.to_string()),
     ];

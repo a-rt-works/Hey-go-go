@@ -10,11 +10,13 @@ pub mod claude_code;
 pub mod dates;
 pub mod db;
 pub mod fitness;
+pub mod home;
 pub mod import;
 pub mod ingredients;
 pub mod models;
 pub mod seed;
 pub mod reminders;
+pub mod rewards;
 pub mod store;
 pub mod units;
 
@@ -354,12 +356,111 @@ impl App {
                 Ok(json!(store::list_logs(&self.conn(), member.as_deref(), opt_arg(&args, "limit").unwrap_or(50))?))
             }
             "logs.get" => Ok(json!(store::get_log(&self.conn(), &arg::<String>(&args, "id")?)?)),
-            "logs.save" => Ok(json!(store::save_log(&self.conn(), arg(&args, "log")?)?)),
+            "logs.save" => {
+                let c = self.conn();
+                let log = store::save_log(&c, arg(&args, "log")?)?;
+                rewards::award_workout(&c, &log)?;
+                Ok(json!(log))
+            }
             "logs.delete" => {
-                store::delete_log(&self.conn(), &arg::<String>(&args, "id")?)?;
+                let c = self.conn();
+                let id: String = arg(&args, "id")?;
+                store::delete_log(&c, &id)?;
+                rewards::remove_workout(&c, &id)?;
                 Ok(ok())
             }
             "stats.summary" => fitness::summary(&self.conn(), &arg::<String>(&args, "memberId")?),
+
+            // ---------- appliances, receipts and warranties ----------
+            "appliances.list" => Ok(json!(home::list_appliances(&self.conn())?)),
+            "appliances.get" => Ok(json!(home::get_appliance(&self.conn(), &arg::<String>(&args, "id")?)?)),
+            "appliances.save" => Ok(json!(home::save_appliance(&self.conn(), arg(&args, "appliance")?)?)),
+            "appliances.delete" => {
+                home::delete_appliance(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
+            "documents.save" => Ok(json!(home::save_document(&self.conn(), arg(&args, "document")?)?)),
+            "documents.get" => Ok(json!(home::get_document(&self.conn(), &arg::<String>(&args, "id")?)?)),
+            "documents.update" => {
+                home::update_document(&self.conn(), &arg::<String>(&args, "id")?, &arg::<String>(&args, "name")?, &arg::<String>(&args, "kind")?)?;
+                Ok(ok())
+            }
+            "documents.delete" => {
+                home::delete_document(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
+
+            // ---------- home maintenance ----------
+            "maintenance.list" => Ok(json!(home::list_tasks(&self.conn())?)),
+            "maintenance.save" => Ok(json!(home::save_task(&self.conn(), arg(&args, "task")?)?)),
+            "maintenance.delete" => {
+                home::delete_task(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
+            "maintenance.complete" => {
+                let date = opt_arg::<String>(&args, "date").unwrap_or_else(|| dates::fmt(dates::today()));
+                Ok(json!(home::complete_task(
+                    &self.conn(),
+                    &arg::<String>(&args, "id")?,
+                    &date,
+                    opt_arg(&args, "memberId"),
+                    &opt_arg::<String>(&args, "notes").unwrap_or_default(),
+                    opt_arg(&args, "cost"),
+                )?))
+            }
+            "maintenance.undo" => {
+                home::undo_completion(&self.conn(), &arg::<String>(&args, "logId")?)?;
+                Ok(ok())
+            }
+            "maintenance.history" => {
+                let task: Option<String> = opt_arg(&args, "taskId");
+                Ok(json!(home::list_history(&self.conn(), task.as_deref(), opt_arg(&args, "limit").unwrap_or(50))?))
+            }
+
+            // ---------- chores, points and rewards ----------
+            "chores.board" => {
+                let date = opt_arg::<String>(&args, "date").unwrap_or_else(|| dates::fmt(dates::today()));
+                Ok(json!(rewards::board(&self.conn(), &date)?))
+            }
+            "chores.save" => Ok(json!(rewards::save_chore(&self.conn(), arg(&args, "chore")?)?)),
+            "chores.delete" => {
+                rewards::delete_chore(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
+            "chores.complete" => {
+                let date = opt_arg::<String>(&args, "date").unwrap_or_else(|| dates::fmt(dates::today()));
+                Ok(json!(rewards::complete_chore(
+                    &self.conn(),
+                    &arg::<String>(&args, "choreId")?,
+                    &arg::<String>(&args, "memberId")?,
+                    &date,
+                    opt_arg(&args, "byAdult").unwrap_or(false),
+                )?))
+            }
+            "rewards.save" => Ok(json!(rewards::save_reward(&self.conn(), arg(&args, "reward")?)?)),
+            "rewards.delete" => {
+                rewards::delete_reward(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
+            "rewards.redeem" => Ok(json!(rewards::redeem(&self.conn(), &arg::<String>(&args, "rewardId")?, &arg::<String>(&args, "memberId")?)?)),
+            "points.list" => {
+                let member: Option<String> = opt_arg(&args, "memberId");
+                Ok(json!(rewards::list_points(&self.conn(), member.as_deref(), opt_arg(&args, "limit").unwrap_or(50))?))
+            }
+            "points.add" => Ok(json!(rewards::add_bonus(
+                &self.conn(),
+                &arg::<String>(&args, "memberId")?,
+                arg(&args, "points")?,
+                &opt_arg::<String>(&args, "description").unwrap_or_default(),
+            )?)),
+            "points.approve" => {
+                rewards::approve(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
+            "points.delete" => {
+                rewards::delete_point(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
 
             // ---------- data ----------
             "data.export" => backup::export(&self.conn()),

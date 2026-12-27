@@ -87,7 +87,7 @@ function RemindersCard({ s, setS, save }: { s: Settings; setS: (s: Settings) => 
         <Text fw={800}><IconBell size={18} style={{ verticalAlign: -3 }} /> Reminders</Text>
         <Switch checked={n.enabled} onChange={(e) => set({ enabled: e.currentTarget.checked })} label="On" />
       </Group>
-      <Text size="sm" c="dimmed" mb="sm">The app sends system notifications from your plan. On a Mac it needs to be open, even in the background.</Text>
+      <Text size="sm" c="dimmed" mb="sm">The app sends system notifications from your plan and your home tasks. On a Mac it needs to be open, even in the background.</Text>
       <Stack gap={0}>
         {row("workout", "Today's training", "Who is training today, and which workout.", <TimeField label="At" value={n.workoutTime} disabled={!n.enabled || !n.workout} onChange={(v) => set({ workoutTime: v })} />)}
         {row("cook", "Start cooking", "Uses the recipe's prep and cook time to tell you when to start.",
@@ -100,6 +100,9 @@ function RemindersCard({ s, setS, save }: { s: Settings; setS: (s: Settings) => 
             data={["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d, i) => ({ value: String(i), label: d }))} />
             <TimeField label="At" value={n.planTime} disabled={!n.enabled || !n.planWeek} onChange={(v) => set({ planTime: v })} /></Group>)}
         {row("streak", "Streak at risk", "On Saturday, for anyone who has not trained yet that week.")}
+        {row("home", "Home maintenance", "On the day a task is due. A late task repeats once a week.", <TimeField label="At" value={n.homeTime} disabled={!n.enabled || !n.home} onChange={(v) => set({ homeTime: v })} />)}
+        {row("warranty", "Warranty ends soon", "30 days before the warranty of an appliance ends.")}
+        {row("chores", "Chores to do", "When a child still has daily chores to do.", <TimeField label="At" value={n.choresTime} disabled={!n.enabled || !n.chores} onChange={(v) => set({ choresTime: v })} />)}
       </Stack>
       <Group justify="flex-end" mt="md">
         <Button variant="default" onClick={test}>Send a test</Button>

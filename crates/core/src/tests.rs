@@ -288,3 +288,172 @@ async fn reminders_from_plan_and_schedule() {
     let r = app.dispatch("reminders.upcoming", json!({ "from": "2026-12-11T00:00:00", "to": "2026-12-13T00:00:00" })).await.unwrap();
     assert_eq!(r.as_array().unwrap().len(), 0);
 }
+
+#[test]
+fn appliances_keep_receipts_and_warranties() {
+    let (app, _, _) = setup();
+    let a = call(
+        &app,
+        "appliances.save",
+        json!({ "appliance": { "name": "Water heater", "category": "Water heater", "fuel": "gas", "brand": "Acme", "purchaseDate": "2020-03-01", "price": 899.0, "warrantyUntil": "2026-12-31" } }),
+    );
+    let id = a["id"].as_str().unwrap().to_string();
+    assert_eq!(a["fuel"], "gas");
+
+    // "aGVsbG8=" is "hello": 5 bytes.
+    let d = call(&app, "documents.save", json!({ "document": { "applianceId": id, "kind": "receipt", "name": "receipt.txt", "mime": "text/plain", "data": "aGVsbG8=" } }));
+    assert_eq!(d["size"], 5);
+    assert_eq!(d["data"], "", "saving does not send the file back");
+    // A full data address works too.
+    call(&app, "documents.save", json!({ "document": { "applianceId": id, "kind": "warranty", "name": "card.png", "data": "data:image/png;base64,aGVsbG8h" } }));
+
+    let list = call(&app, "appliances.list", json!({}));
+    let docs = list[0]["documents"].as_array().unwrap();
+    assert_eq!(docs.len(), 2);
+    assert!(docs.iter().all(|x| x["data"] == ""), "lists leave out the file contents");
+    assert_eq!(docs[1]["mime"], "image/png");
+    assert_eq!(call(&app, "documents.get", json!({ "id": d["id"] }))["data"], "aGVsbG8=");
+
+    // Files travel with the backup.
+    let other = App::in_memory().unwrap();
+    call(&other, "data.import", json!({ "data": call(&app, "data.export", json!({})) }));
+    assert_eq!(call(&other, "documents.get", json!({ "id": d["id"] }))["data"], "aGVsbG8=");
+
+    assert!(rt().block_on(app.dispatch("documents.save", json!({ "document": { "applianceId": id, "data": "not base64!" } }))).is_err());
+    assert!(rt().block_on(app.dispatch("documents.save", json!({ "document": { "applianceId": "nope", "data": "aGVsbG8=" } }))).is_err());
+
+    // Deleting the appliance deletes its files.
+    call(&app, "appliances.delete", json!({ "id": id }));
+    assert!(rt().block_on(app.dispatch("documents.get", json!({ "id": d["id"] }))).is_err());
+}
+
+#[test]
+fn maintenance_tasks_repeat_and_undo() {
+    let (app, adult, _) = setup();
+    let t = call(&app, "maintenance.save", json!({ "task": { "name": "Change water filter", "everyN": 6, "everyUnit": "months", "nextDue": "2026-12-01" } }));
+    let id = t["id"].as_str().unwrap().to_string();
+
+    let t = call(&app, "maintenance.complete", json!({ "id": id, "date": "2026-12-05", "memberId": adult, "cost": 24.5 }));
+    assert_eq!(t["lastDone"], "2026-12-05");
+    assert_eq!(t["nextDue"], "2027-06-05", "the next date counts from the day the work was done");
+
+    let h = call(&app, "maintenance.history", json!({ "taskId": id }));
+    assert_eq!(h[0]["taskName"], "Change water filter");
+    assert_eq!(h[0]["cost"], 24.5);
+    call(&app, "maintenance.undo", json!({ "logId": h[0]["id"] }));
+    let t = &call(&app, "maintenance.list", json!({}))[0];
+    assert_eq!(t["nextDue"], "2026-12-01");
+    assert!(t["lastDone"].is_null());
+
+    // Month ends stay valid dates.
+    let t = call(&app, "maintenance.save", json!({ "task": { "name": "Test smoke alarms", "everyN": 1, "everyUnit": "months", "nextDue": "2027-01-31" } }));
+    let t = call(&app, "maintenance.complete", json!({ "id": t["id"], "date": "2027-01-31" }));
+    assert_eq!(t["nextDue"], "2027-02-28");
+
+    // A one-time task has no next date after it is done.
+    let once = call(&app, "maintenance.save", json!({ "task": { "name": "Fix the gate", "everyN": 0, "nextDue": "2026-12-10" } }));
+    let once = call(&app, "maintenance.complete", json!({ "id": once["id"], "date": "2026-12-10" }));
+    assert!(once["nextDue"].is_null());
+
+    // A new task with no date gets one.
+    let auto = call(&app, "maintenance.save", json!({ "task": { "name": "Clean gutters", "everyN": 6, "everyUnit": "months", "lastDone": "2026-10-01" } }));
+    assert_eq!(auto["nextDue"], "2027-04-01");
+}
+
+#[test]
+fn chores_points_and_rewards() {
+    let (app, adult, kid) = setup();
+    let bed = call(&app, "chores.save", json!({ "chore": { "name": "Make your bed", "emoji": "🛏️", "points": 5, "frequency": "daily", "active": true } }));
+    let room = call(&app, "chores.save", json!({ "chore": { "name": "Tidy your room", "points": 20, "frequency": "weekly", "active": true } }));
+    let movie = call(&app, "rewards.save", json!({ "reward": { "name": "Movie night", "emoji": "🎬", "cost": 20, "active": true } }));
+
+    // The child ticks a chore: the points wait for an adult.
+    let p = call(&app, "chores.complete", json!({ "choreId": bed["id"], "memberId": kid, "date": "2026-12-14" }));
+    assert_eq!(p["status"], "pending");
+    let board = call(&app, "chores.board", json!({ "date": "2026-12-14" }));
+    assert_eq!(board["members"].as_array().unwrap().len(), 1, "only the child is on the board");
+    assert_eq!(board["members"][0]["balance"], 0);
+    assert_eq!(board["members"][0]["pending"], 5);
+    call(&app, "points.approve", json!({ "id": p["id"] }));
+
+    // The same daily chore cannot count twice in one day, but it can the next day.
+    assert!(rt().block_on(app.dispatch("chores.complete", json!({ "choreId": bed["id"], "memberId": kid, "date": "2026-12-14" }))).is_err());
+    call(&app, "chores.complete", json!({ "choreId": bed["id"], "memberId": kid, "date": "2026-12-15", "byAdult": true }));
+
+    // A weekly chore counts once from Monday to Sunday.
+    let p = call(&app, "chores.complete", json!({ "choreId": room["id"], "memberId": kid, "date": "2026-12-15", "byAdult": true }));
+    assert_eq!(p["status"], "approved", "an adult's tick needs no approval");
+    assert!(rt().block_on(app.dispatch("chores.complete", json!({ "choreId": room["id"], "memberId": kid, "date": "2026-12-20" }))).is_err());
+    call(&app, "chores.complete", json!({ "choreId": room["id"], "memberId": kid, "date": "2026-12-21", "byAdult": true }));
+
+    let board = call(&app, "chores.board", json!({ "date": "2026-12-15" }));
+    assert_eq!(board["members"][0]["balance"], 50);
+    assert_eq!(board["members"][0]["earnedWeek"], 30);
+    assert_eq!(board["done"].as_array().unwrap().len(), 3);
+
+    // Spend points. The balance can never go below zero.
+    call(&app, "rewards.redeem", json!({ "rewardId": movie["id"], "memberId": kid }));
+    call(&app, "rewards.redeem", json!({ "rewardId": movie["id"], "memberId": kid }));
+    let err = rt().block_on(app.dispatch("rewards.redeem", json!({ "rewardId": movie["id"], "memberId": kid }))).unwrap_err();
+    assert!(format!("{err}").contains("needs 10 more points"), "{err}");
+    call(&app, "points.add", json!({ "memberId": kid, "points": 15, "description": "Helped a neighbour" }));
+    let board = call(&app, "chores.board", json!({ "date": "2026-12-15" }));
+    assert_eq!(board["members"][0]["balance"], 25);
+    assert_eq!(board["members"][0]["earnedTotal"], 65);
+
+    // A chore for one person only.
+    let dog = call(&app, "chores.save", json!({ "chore": { "name": "Walk the dog", "points": 5, "frequency": "anytime", "memberIds": [adult], "active": true } }));
+    assert!(rt().block_on(app.dispatch("chores.complete", json!({ "choreId": dog["id"], "memberId": kid }))).is_err());
+
+    // Deleting a chore keeps the points already earned.
+    call(&app, "chores.delete", json!({ "id": bed["id"] }));
+    let board = call(&app, "chores.board", json!({ "date": "2026-12-15" }));
+    let members = board["members"].as_array().unwrap();
+    assert_eq!(members.len(), 2, "the adult has a chore, so the adult is on the board too");
+    assert_eq!(members.iter().find(|m| m["memberId"] == kid.as_str()).unwrap()["balance"], 25);
+}
+
+#[test]
+fn children_earn_points_for_workouts() {
+    let (app, adult, kid) = setup();
+    let log = call(&app, "logs.save", json!({ "log": { "memberId": kid, "workoutId": "wk-swing-emom", "workoutName": "Swing EMOM", "date": "2026-12-14", "durationSec": 600 } }));
+    // Saving the same log again adds nothing, and adults earn nothing.
+    call(&app, "logs.save", json!({ "log": log }));
+    call(&app, "logs.save", json!({ "log": { "memberId": adult, "workoutName": "Swing EMOM", "date": "2026-12-14" } }));
+    let pts = call(&app, "points.list", json!({}));
+    assert_eq!(pts.as_array().unwrap().len(), 1);
+    assert_eq!(pts[0]["points"], 10);
+    assert_eq!(pts[0]["memberId"], kid.as_str());
+
+    call(&app, "logs.delete", json!({ "id": log["id"] }));
+    assert_eq!(call(&app, "points.list", json!({})).as_array().unwrap().len(), 0);
+
+    // The household can turn workout points off.
+    let mut s = call(&app, "settings.get", json!({}));
+    s["rewards"]["workoutPoints"] = json!(0);
+    call(&app, "settings.save", json!({ "settings": s }));
+    call(&app, "logs.save", json!({ "log": { "memberId": kid, "workoutName": "Swing EMOM", "date": "2026-12-15" } }));
+    assert_eq!(call(&app, "points.list", json!({})).as_array().unwrap().len(), 0);
+}
+
+#[test]
+fn reminders_for_home_warranty_and_chores() {
+    let (app, _, kid) = setup();
+    call(&app, "maintenance.save", json!({ "task": { "name": "Clean gutters", "everyN": 6, "everyUnit": "months", "nextDue": "2026-12-12" } }));
+    call(&app, "appliances.save", json!({ "appliance": { "name": "Dishwasher", "warrantyUntil": "2027-01-11" } }));
+    let bed = call(&app, "chores.save", json!({ "chore": { "name": "Make your bed", "points": 5, "frequency": "daily", "active": true } }));
+    call(&app, "chores.save", json!({ "chore": { "name": "Feed the cat", "points": 5, "frequency": "daily", "active": true } }));
+    call(&app, "chores.complete", json!({ "choreId": bed["id"], "memberId": kid, "date": "2026-12-12" }));
+
+    let r = call(&app, "reminders.upcoming", json!({ "from": "2026-12-11T00:00:00", "to": "2026-12-20T00:00:00" }));
+    let find = |id: &str| r.as_array().unwrap().iter().find(|x| x["id"].as_str().unwrap().starts_with(id)).cloned();
+    assert!(find("home:2026-12-11").is_none(), "not due yet");
+    assert_eq!(find("home:2026-12-12").unwrap()["body"], "Due: Clean gutters");
+    assert!(find("home:2026-12-13").is_none(), "a late task repeats once a week, not every day");
+    assert!(find("home:2026-12-19").is_some());
+    let w = find("warranty:").unwrap();
+    assert_eq!(w["at"], "2026-12-12T09:05:00");
+    assert!(w["body"].as_str().unwrap().contains("11 January 2027"));
+    assert_eq!(find("chores:2026-12-12").unwrap()["body"], "Max: Feed the cat");
+    assert_eq!(find("chores:2026-12-13").unwrap()["body"], "Max: Make your bed, Feed the cat");
+}

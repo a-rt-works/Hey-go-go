@@ -46,6 +46,7 @@ pub struct Settings {
     /// Convert imported recipes to the household's units.
     pub convert_import_units: bool,
     pub notifications: crate::reminders::NotificationSettings,
+    pub rewards: crate::rewards::RewardSettings,
     /// Kettlebells the household owns, in kg.
     pub owned_bells: Vec<f64>,
     pub week_starts_monday: bool,

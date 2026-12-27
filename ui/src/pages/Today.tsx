@@ -1,9 +1,12 @@
 import { Badge, Box, Button, Card, Group, Progress, RingProgress, SimpleGrid, Stack, Text, ThemeIcon, Title } from "@mantine/core";
 import { IconCalendarPlus, IconCheck, IconFlame, IconPlayerPlayFilled, IconPlus, IconSparkles } from "@tabler/icons-react";
 import { call } from "../api";
-import type { FoodEntry, MealPlanEntry, ScheduleEntry, Summary, Targets } from "../types";
-import { Avatar, Empty, MemberSwitcher, PageHeader, attempt, navigate, useApp, useData } from "../ui";
-import { SLOT_EMOJI, SLOT_LABEL, longDate, round, today } from "../util";
+import type { Appliance, ChoreBoard, FoodEntry, MaintenanceTask, MealPlanEntry, PointEntry, ScheduleEntry, Summary, Targets } from "../types";
+import { Avatar, Empty, MemberSwitcher, PageHeader, attempt, navigate, toast, useApp, useData } from "../ui";
+import { SLOT_EMOJI, SLOT_LABEL, daysBetween, longDate, round, today } from "../util";
+import { ChoreLine } from "./Chores";
+import { TaskRow, quickDone } from "./Maintenance";
+import { choresFor, dueInfo, warrantyInfo } from "./homeUtil";
 
 function greeting() {
   const h = new Date().getHours();
@@ -62,7 +65,26 @@ export default function Today() {
   const food = useData<FoodEntry[]>("food.list", { memberId: member?.id, start: t }, [member?.id]);
   const stats = useData<Summary>("stats.summary", { memberId: member?.id }, [member?.id]);
 
+  const board = useData<ChoreBoard>("chores.board");
+  const tasks = useData<MaintenanceTask[]>("maintenance.list");
+  const appliances = useData<Appliance[]>("appliances.list");
+
   if (!member) return null;
+  const adult = member.kind === "adult";
+  const b = board.data;
+  const onBoard = b?.members.find((m) => m.memberId === member.id);
+  const showChores = !!b && b.chores.some((c) => c.active) && b.members.length > 0;
+  // Late tasks and tasks due this week, and warranties that end within 60 days.
+  const dueTasks = (tasks.data ?? []).filter((x) => x.nextDue && daysBetween(t, x.nextDue) <= 7).slice(0, 4);
+  const endingSoon = (appliances.data ?? []).filter((a) => a.warrantyUntil && daysBetween(t, a.warrantyUntil) >= 0 && daysBetween(t, a.warrantyUntil) <= 60);
+  const tickChore = async (choreId: string, memberId: string) => {
+    const p = await attempt(() => call<PointEntry>("chores.complete", { choreId, memberId, byAdult: adult }));
+    if (!p) return;
+    toast(p.status === "pending" ? "Done! An adult will check it. ⭐" : `+${p.points} points ⭐`);
+    board.reload();
+  };
+  const undoChore = async (p: PointEntry) => { await attempt(() => call("points.delete", { id: p.id })); board.reload(); };
+
   const mine = (sched.data ?? []).filter((s) => s.memberId === member.id);
   const next = mine.find((s) => s.status === "planned");
   const done = mine.filter((s) => s.status === "done");
@@ -177,6 +199,64 @@ export default function Today() {
             ))}
           </SimpleGrid>
         </Card>
+
+        {showChores && b && (
+          <Card>
+            <Group justify="space-between" mb="sm">
+              <Text fw={750}>⭐ Chores{onBoard && !adult ? ` · ${onBoard.balance} points` : ""}</Text>
+              <Button size="compact-sm" variant="subtle" component="a" href="#/chores">{adult && b.pending.length > 0 ? `${b.pending.length} to approve` : "Open"}</Button>
+            </Group>
+            {onBoard && !adult ? (
+              <Stack gap={0}>
+                {choresFor(b, member.id, true).map((s) => <ChoreLine key={s.chore.id} s={s} onTick={() => tickChore(s.chore.id, member.id)} onUndo={undoChore} />)}
+              </Stack>
+            ) : (
+              <Stack gap={6}>
+                {b.members.map((mp) => {
+                  const m = members.find((x) => x.id === mp.memberId);
+                  if (!m) return null;
+                  const list = choresFor(b, m.id, m.kind === "child").filter((s) => s.chore.frequency !== "anytime");
+                  return (
+                    <Group key={m.id} wrap="nowrap" py={4}>
+                      <Avatar m={m} />
+                      <Box style={{ flex: 1, minWidth: 0 }}>
+                        <Text fw={650}>{m.name}</Text>
+                        <Text size="sm" c="dimmed">{list.filter((s) => s.done).length} of {list.length} chores done</Text>
+                      </Box>
+                      <Text fw={800} c="orange">⭐ {mp.balance}</Text>
+                    </Group>
+                  );
+                })}
+              </Stack>
+            )}
+          </Card>
+        )}
+
+        {(dueTasks.length > 0 || endingSoon.length > 0) && (
+          <Card>
+            <Group justify="space-between" mb="xs">
+              <Text fw={750}>🏠 Home</Text>
+              <Button size="compact-sm" variant="subtle" component="a" href="#/home">Maintenance</Button>
+            </Group>
+            <Stack gap={0}>
+              {dueTasks.map((x) => (
+                <TaskRow key={x.id} t={x} onDone={async () => { if (await quickDone(x, member.id)) tasks.reload(); }} />
+              ))}
+              {endingSoon.map((a) => (
+                <a key={a.id} href="#/appliances">
+                  <Group wrap="nowrap" gap="sm" py={8}>
+                    <Text fz={24} lh={1} w={30} ta="center">🧾</Text>
+                    <Box style={{ flex: 1, minWidth: 0 }}>
+                      <Text fw={650} truncate>{a.name}</Text>
+                      <Badge size="sm" color="orange">{warrantyInfo(a)?.label}</Badge>
+                    </Box>
+                  </Group>
+                </a>
+              ))}
+            </Stack>
+            {(tasks.data ?? []).filter((x) => dueInfo(x).group === "late").length > dueTasks.length && <Text size="xs" c="dimmed" mt={4}>More tasks are late. Open Maintenance to see them.</Text>}
+          </Card>
+        )}
 
         <Card>
           <Text fw={750} mb="sm">👨‍👩‍👧‍👦 Family today</Text>
