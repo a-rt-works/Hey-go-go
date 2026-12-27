@@ -19,8 +19,18 @@ pub fn get_settings(c: &Connection) -> Result<Settings> {
     let mut stmt = c.prepare("SELECT key, value FROM settings")?;
     let map: BTreeMap<String, String> =
         stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
+    let mut map = map;
+    // The household's shared settings win over this device's old copies.
+    let mut stmt = c.prepare("SELECT id, value FROM shared_settings")?;
+    for row in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
+        let (k, v) = row?;
+        if SHARED_SETTINGS.contains(&k.as_str()) {
+            map.insert(k, v);
+        }
+    }
     let get = |k: &str| map.get(k).cloned().unwrap_or_default();
     Ok(Settings {
+        offers: map.get("offers").and_then(|v| serde_json::from_str(v).ok()).unwrap_or_default(),
         household_name: get("household_name"),
         units: if get("units").is_empty() { "metric".into() } else { get("units") },
         ai_model: if get("ai_model").is_empty() { crate::claude::DEFAULT_MODEL.into() } else { get("ai_model") },
@@ -52,12 +62,46 @@ pub fn save_settings(c: &Connection, s: &Settings) -> Result<()> {
         ("currency", s.currency.trim().to_string()),
         ("owned_bells", to_json(&s.owned_bells)),
         ("week_starts_monday", s.week_starts_monday.to_string()),
+        ("offers", to_json(&s.offers)),
     ];
     for (k, v) in pairs {
+        if SHARED_SETTINGS.contains(&k) {
+            // Write only real changes, so sync sends only real changes.
+            let old: Option<String> = c.query_row("SELECT value FROM shared_settings WHERE id = ?1", [k], |r| r.get(0)).optional()?;
+            if old.as_deref() != Some(v.as_str()) {
+                c.execute(
+                    "INSERT INTO shared_settings(id, value, updated_at) VALUES(?1, ?2, ?3) ON CONFLICT(id) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+                    params![k, v, crate::db::now()],
+                )?;
+            }
+            continue;
+        }
         c.execute(
             "INSERT INTO settings(key, value) VALUES(?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             params![k, v],
         )?;
+    }
+    Ok(())
+}
+
+/// Settings that belong to the household, so every device shares them. The rest belong to one device.
+pub const SHARED_SETTINGS: &[&str] =
+    &["household_name", "units", "convert_import_units", "notifications", "rewards", "energy", "currency", "owned_bells", "week_starts_monday", "offers"];
+
+/// One-time move of the household's settings into the shared table.
+pub fn share_settings(c: &Connection) -> Result<()> {
+    for k in SHARED_SETTINGS {
+        let Some(mut v) = c.query_row("SELECT value FROM settings WHERE key = ?1", [k], |r| r.get::<_, String>(0)).optional()? else { continue };
+        if *k == "rewards" {
+            if let Ok(mut r) = serde_json::from_str::<crate::rewards::RewardSettings>(&v) {
+                if !r.pin.is_empty() && !r.pin.starts_with("h1$") {
+                    r.pin = crate::rewards::hash_pin(&r.pin);
+                    v = to_json(&r);
+                }
+            }
+        }
+        c.execute("INSERT OR IGNORE INTO shared_settings(id, value, updated_at) VALUES(?1, ?2, ?3)", params![k, v, crate::db::now()])?;
+        c.execute("DELETE FROM settings WHERE key = ?1", [k])?;
     }
     Ok(())
 }

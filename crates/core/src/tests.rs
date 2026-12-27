@@ -715,3 +715,208 @@ fn recalls_match_the_model_and_receipts_fill_fields() {
         assert!(fails(&app, "appliances.readReceipt", json!({ "mime": "image/png", "data": "aGVsbG8=" })).contains("Set up Claude"));
     }
 }
+
+#[test]
+fn settings_sync_and_the_pin_is_scrambled() {
+    let (phone, _, kid) = setup();
+    let server = App::in_memory().unwrap();
+    let s = call(&phone, "rewards.setPin", json!({ "pin": "2468" }));
+    assert_eq!(s["hasPin"], true);
+    // The database holds a scrambled form, and a backup does too.
+    let backup = call(&phone, "data.export", json!({})).to_string();
+    assert!(!backup.contains("2468"), "the PIN is not in the backup");
+    assert!(backup.contains("h1$"));
+    assert_eq!(call(&phone, "rewards.checkPin", json!({ "pin": "2468" }))["ok"], true);
+    assert_eq!(call(&phone, "rewards.checkPin", json!({ "pin": "2469" }))["ok"], false);
+    assert!(rewards::pin_matches("1234", "1234"), "a plain PIN from an old backup still works");
+
+    let mut s = call(&phone, "settings.get", json!({}));
+    s["currency"] = json!("€");
+    s["energy"]["region"] = json!("DE");
+    s["aiModel"] = json!("device-only-model");
+    call(&phone, "settings.save", json!({ "settings": s, "pin": "2468" }));
+    sync_one_way(&phone, &server);
+    let got = call(&server, "settings.get", json!({}));
+    assert_eq!(got["currency"], "€");
+    assert_eq!(got["energy"]["region"], "DE");
+    assert_eq!(got["householdName"], "Test House");
+    assert_eq!(got["hasPin"], true, "the PIN reached the other device");
+    assert_ne!(got["aiModel"], "device-only-model", "device settings stay on the device");
+    assert!(fails(&server, "points.add", json!({ "memberId": kid, "points": 5 })).contains("parent PIN"));
+    call(&server, "points.add", json!({ "memberId": kid, "points": 5, "pin": "2468" }));
+    // Saving with no change sends nothing.
+    let before = call(&phone, "sync.changes", json!({ "after": 0, "limit": 100000 }));
+    let s = call(&phone, "settings.get", json!({}));
+    call(&phone, "settings.save", json!({ "settings": s, "pin": "2468" }));
+    let after = call(&phone, "sync.changes", json!({ "after": before["seq"], "limit": 100000 }));
+    assert_eq!(after["changes"].as_array().unwrap().iter().filter(|c| c["tbl"] == "shared_settings").count(), 0);
+}
+
+#[test]
+fn bills_events_cars_pets_todos_and_the_calendar_file() {
+    let (app, adult, _) = setup();
+    let rent = call(&app, "bills.save", json!({ "bill": { "name": "Internet", "category": "Internet", "amount": 40.0, "everyN": 1, "everyUnit": "months", "nextDue": "2026-12-17" } }));
+    call(&app, "bills.save", json!({ "bill": { "name": "Car tax", "amount": 120.0, "everyN": 1, "everyUnit": "years", "nextDue": "2027-03-01", "autopay": true } }));
+    assert!(fails(&app, "bills.save", json!({ "bill": { "name": " " } })).contains("name"));
+    let list = call(&app, "bills.list", json!({}));
+    assert_eq!(list["bills"][0]["name"], "Internet");
+    assert_eq!(list["bills"][1]["autopay"], true);
+    assert_eq!(list["yearly"], 600.0);
+    // Paying moves the bill one month on. Taking the payment back restores the date.
+    let paid = call(&app, "bills.pay", json!({ "id": rent["id"], "date": "2026-12-16" }));
+    assert_eq!(paid["nextDue"], "2027-01-17");
+    let log = call(&app, "bills.list", json!({}))["log"].clone();
+    assert_eq!(log[0]["amount"], 40.0);
+    call(&app, "bills.unpay", json!({ "logId": log[0]["id"] }));
+    assert_eq!(call(&app, "bills.list", json!({}))["bills"][0]["nextDue"], "2026-12-17");
+    // A partial save keeps the other fields.
+    call(&app, "bills.save", json!({ "bill": { "id": rent["id"], "amount": 45.0 } }));
+    assert_eq!(call(&app, "bills.list", json!({}))["bills"][0]["name"], "Internet");
+
+    call(&app, "events.save", json!({ "event": { "title": "Grandma", "date": "2020-12-18", "kind": "birthday", "yearly": true } }));
+    call(&app, "events.save", json!({ "event": { "title": "School play", "date": "2026-12-15", "time": "18:00", "kind": "school" } }));
+    assert!(fails(&app, "events.save", json!({ "event": { "title": "No date" } })).contains("date"));
+    let car = call(&app, "vehicles.save", json!({ "vehicle": { "name": "Family car", "make": "Toyota", "year": 2019, "inspectionUntil": "2026-12-19", "serviceDue": "" } }));
+    assert!(car["serviceDue"].is_null(), "an empty date is stored as no date");
+    let pet = call(&app, "pets.save", json!({ "pet": { "name": "Biscuit", "species": "Dog" } }));
+    call(&app, "petEvents.save", json!({ "event": { "petId": pet["id"], "kind": "vaccine", "name": "Rabies vaccine", "date": "2025-12-20", "nextDue": "2026-12-20" } }));
+    let todo = call(&app, "todos.save", json!({ "todo": { "text": "Book the dentist", "memberId": adult, "due": "2026-12-14" } }));
+    assert!(todo["createdAt"].as_str().unwrap().len() > 10);
+
+    let cal = call(&app, "calendar.list", json!({ "start": "2026-12-14", "end": "2026-12-20" }));
+    let got: Vec<String> = cal.as_array().unwrap().iter().map(|e| format!("{} {} {}", e["date"].as_str().unwrap(), e["kind"].as_str().unwrap(), e["title"].as_str().unwrap())).collect();
+    assert_eq!(got, vec![
+        "2026-12-14 todo Book the dentist",
+        "2026-12-15 event School play",
+        "2026-12-17 bill Bill: Internet",
+        "2026-12-18 event 🎂 Grandma",
+        "2026-12-19 car Inspection due: Family car",
+        "2026-12-20 pet Biscuit: Rabies vaccine",
+    ]);
+    // A monthly bill shows each month in a longer range.
+    let long = call(&app, "calendar.list", json!({ "start": "2026-12-01", "end": "2027-03-31" }));
+    assert_eq!(long.as_array().unwrap().iter().filter(|e| e["title"] == "Bill: Internet").count(), 4);
+
+    // Reminders: the bill three days before and on the day, the event on the day.
+    let rem = |day: &str| call(&app, "reminders.upcoming", json!({ "from": format!("{day}T00:00:00"), "to": format!("{day}T23:59:00") }));
+    let bodies = |day: &str| rem(day).as_array().unwrap().iter().map(|r| r["body"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    assert!(bodies("2026-12-14").contains(&"Bill: Internet · 45.00 · on 17 December".to_string()));
+    assert!(bodies("2026-12-14").contains(&"Book the dentist · today".to_string()));
+    assert!(bodies("2026-12-17").contains(&"Bill: Internet · 45.00 · today".to_string()));
+    assert!(bodies("2026-12-15").contains(&"School play · 18:00 · today".to_string()));
+    assert!(bodies("2026-12-13").contains(&"Biscuit: Rabies vaccine · vaccine · on 20 December".to_string()));
+
+    // A done to-do leaves the calendar.
+    call(&app, "todos.save", json!({ "todo": { "id": todo["id"], "done": true } }));
+    assert!(call(&app, "todos.list", json!({}))[0]["doneAt"].is_string());
+    assert!(!call(&app, "calendar.list", json!({ "start": "2026-12-14", "end": "2026-12-14" })).to_string().contains("dentist"));
+    call(&app, "todos.clearDone", json!({}));
+    assert_eq!(call(&app, "todos.list", json!({})).as_array().unwrap().len(), 0);
+
+    // The calendar file.
+    call(&app, "events.save", json!({ "event": { "title": "Dinner; with, friends", "date": dates::fmt(dates::today()) } }));
+    let ics = call(&app, "calendar.ics", json!({}))["ics"].as_str().unwrap().to_string();
+    assert!(ics.starts_with("BEGIN:VCALENDAR\r\n") && ics.ends_with("END:VCALENDAR\r\n"));
+    assert!(ics.contains("SUMMARY:Dinner\\; with\\, friends"));
+    assert!(ics.contains("X-WR-CALNAME:Test House"));
+
+    // Sheets and projects.
+    call(&app, "sheets.save", json!({ "id": "emergency", "data": { "waterValve": "Under the kitchen sink" } }));
+    assert_eq!(call(&app, "sheets.get", json!({ "id": "emergency" }))["data"]["waterValve"], "Under the kitchen sink");
+    assert_eq!(call(&app, "sheets.get", json!({ "id": "sitter" }))["data"], json!({}));
+    assert!(fails(&app, "sheets.save", json!({ "id": "other", "data": {} })).contains("Unknown"));
+    let project = call(&app, "projects.save", json!({ "project": { "name": "New bathroom", "status": "done", "cost": 8200.0, "finished": "2026-06-01" } }));
+    let photo = call(&app, "papers.save", json!({ "paper": { "name": "Bathroom after", "category": "Other", "projectId": project["id"], "fileName": "a.png", "mime": "image/png", "data": "aGVsbG8=" } }));
+    assert_eq!(photo["projectId"], project["id"]);
+    call(&app, "projects.delete", json!({ "id": project["id"] }));
+    assert!(call(&app, "papers.list", json!({}))[0]["projectId"].is_null());
+}
+
+#[test]
+fn extra_jobs_reading_and_pantry_dates() {
+    let app = App::in_memory().unwrap();
+    let ms = call(&app, "household.setup", json!({ "members": [{ "name": "Pat", "kind": "adult" }, { "name": "Mia", "kind": "child" }, { "name": "Leo", "kind": "child" }] }));
+    let (mia, leo) = (ms[1]["id"].as_str().unwrap(), ms[2]["id"].as_str().unwrap());
+    let balance = |id: &str| {
+        let b = call(&app, "chores.board", json!({}));
+        b["members"].as_array().unwrap().iter().find(|m| m["memberId"] == id).unwrap()["balance"].as_i64().unwrap()
+    };
+    // The first child to take a job has it.
+    let job = call(&app, "jobs.save", json!({ "job": { "name": "Wash the car", "emoji": "🚗", "points": 40 } }));
+    assert!(fails(&app, "jobs.done", json!({ "id": job["id"] })).contains("Take the job first"));
+    call(&app, "jobs.claim", json!({ "id": job["id"], "memberId": mia }));
+    assert!(fails(&app, "jobs.claim", json!({ "id": job["id"], "memberId": leo })).contains("Someone else"));
+    call(&app, "jobs.release", json!({ "id": job["id"] }));
+    call(&app, "jobs.claim", json!({ "id": job["id"], "memberId": leo }));
+    let p = call(&app, "jobs.done", json!({ "id": job["id"] }));
+    assert_eq!(p["status"], "pending");
+    assert_eq!(p["description"], "🚗 Wash the car");
+    call(&app, "points.approve", json!({ "id": p["id"] }));
+    assert_eq!(balance(leo), 40);
+    assert_eq!(call(&app, "jobs.list", json!({}))[0]["status"], "done");
+
+    // Reading earns 2 points for each 10 minutes.
+    let r = call(&app, "reading.save", json!({ "memberId": mia, "date": "2026-12-14", "minutes": 35, "title": "The Hobbit", "byAdult": true }));
+    assert_eq!(balance(mia), 7);
+    assert_eq!(call(&app, "reading.list", json!({ "memberId": mia }))[0]["title"], "The Hobbit");
+    assert_eq!(call(&app, "reading.list", json!({ "memberId": leo })).as_array().unwrap().len(), 0);
+    assert!(fails(&app, "reading.save", json!({ "memberId": mia, "minutes": 0 })).contains("minutes"));
+    call(&app, "reading.delete", json!({ "id": r["id"] }));
+    assert_eq!(balance(mia), 0);
+
+    // Pantry use-by dates make a reminder two days before.
+    call(&app, "pantry.save", json!({ "item": { "name": "Chicken", "useBy": "2026-12-16" } }));
+    call(&app, "pantry.save", json!({ "item": { "name": "Rice" } }));
+    assert_eq!(call(&app, "pantry.list", json!({})).as_array().unwrap().iter().find(|p| p["name"] == "Chicken").unwrap()["useBy"], "2026-12-16");
+    let rem = call(&app, "reminders.upcoming", json!({ "from": "2026-12-14T00:00:00", "to": "2026-12-14T23:59:00" }));
+    assert!(rem.as_array().unwrap().iter().any(|x| x["body"] == "Chicken — use by 16 December."));
+    let prompt = extras::cook_prompt(&app.conn()).unwrap();
+    assert!(prompt.contains("- Chicken, use by 2026-12-16") && prompt.contains("Saved recipes:"));
+    if std::env::var("ANTHROPIC_API_KEY").is_err() {
+        assert!(fails(&app, "pantry.suggest", json!({})).contains("Set up Claude"));
+    }
+    assert!(fails(&app, "pantry.lookupBarcode", json!({ "code": "12" })).contains("6 to 14 digits"));
+    // Solar is a utility.
+    call(&app, "utilities.save", json!({ "entry": { "utility": "solar", "date": "2026-12-01", "usage": 210.0 } }));
+}
+
+#[test]
+fn offers_match_on_the_device() {
+    let (app, _, _) = setup();
+    let list: offers::OfferList = serde_json::from_value(json!({
+        "updated": "2026-12-01", "clickUrl": "http://evil.example/track",
+        "offers": [
+            { "id": "hp-1", "kind": "product", "vendor": "Warm Co", "title": "Heat pump water heater", "url": "https://warm.example/hp", "categories": ["Water heater"], "fuels": ["gas", "oil"], "minAge": 8, "regions": ["US"] },
+            { "id": "hp-uk", "kind": "product", "vendor": "Warm UK", "title": "Heat pump", "url": "https://warm.example/uk", "categories": ["Water heater"], "regions": ["GB"] },
+            { "id": "inst-1", "kind": "installer", "vendor": "Plumb Right", "title": "Water heater installers", "url": "https://plumb.example", "categories": ["Water heater"] },
+            { "id": "bad-1", "kind": "product", "vendor": "Shady", "title": "Click me", "url": "javascript:alert(1)" },
+            { "id": "", "vendor": "No id", "title": "x", "url": "https://x.example" }
+        ]
+    })).unwrap();
+    let list = offers::clean(list);
+    assert_eq!(list.offers.len(), 3, "unsafe and incomplete offers are dropped");
+    assert_eq!(list.click_url, "", "a tap address must be https");
+    offers::store(&app.conn(), &list).unwrap();
+
+    let mut s = call(&app, "settings.get", json!({}));
+    assert_eq!(s["offers"]["enabled"], true);
+    s["energy"]["region"] = json!("US");
+    call(&app, "settings.save", json!({ "settings": s }));
+    let old = call(&app, "appliances.save", json!({ "appliance": { "name": "Old heater", "category": "Water heater", "fuel": "gas", "purchaseDate": "2012-01-01" } }));
+    let new = call(&app, "appliances.save", json!({ "appliance": { "name": "New heater", "category": "Water heater", "fuel": "gas", "purchaseDate": dates::fmt(dates::today()) } }));
+    let electric = call(&app, "appliances.save", json!({ "appliance": { "name": "Fridge", "category": "Fridge or freezer", "fuel": "electric" } }));
+    let m = call(&app, "offers.matched", json!({}));
+    let ids = |a: &Value, kind: &str| m["byAppliance"][a["id"].as_str().unwrap()][kind].as_array().map(|l| l.iter().map(|o| o["id"].as_str().unwrap().to_string()).collect::<Vec<_>>()).unwrap_or_default();
+    assert_eq!(ids(&old, "products"), vec!["hp-1"], "old and gas and in the US");
+    assert_eq!(ids(&old, "installers"), vec!["inst-1"]);
+    assert!(ids(&new, "products").is_empty(), "too new for the offer");
+    assert_eq!(ids(&new, "installers"), vec!["inst-1"]);
+    assert!(m["byAppliance"].get(electric["id"].as_str().unwrap()).is_none());
+
+    // The household can turn sponsored suggestions off.
+    let mut s = call(&app, "settings.get", json!({}));
+    s["offers"]["enabled"] = json!(false);
+    call(&app, "settings.save", json!({ "settings": s }));
+    assert_eq!(call(&app, "offers.matched", json!({}))["byAppliance"], json!({}));
+    assert_eq!(call(&app, "offers.refresh", json!({}))["count"], 0);
+}

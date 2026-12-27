@@ -34,6 +34,10 @@ pub struct NotificationSettings {
     pub home_time: String,
     /// A warranty that ends in 30 days.
     pub warranty: bool,
+    /// Bills, three days before and on the day.
+    pub bills: bool,
+    /// Family events, to-dos, car dates, pet dates and food to use soon.
+    pub family: bool,
     /// Children with chores still to do today.
     pub chores: bool,
     pub chores_time: String,
@@ -59,6 +63,8 @@ impl Default for NotificationSettings {
             home: true,
             home_time: "09:00".into(),
             warranty: true,
+            bills: true,
+            family: true,
             chores: true,
             chores_time: "16:30".into(),
         }
@@ -258,6 +264,12 @@ pub fn upcoming(c: &Connection, from: NaiveDateTime, to: NaiveDateTime) -> Resul
                         format!("{} ends on {}.", p.name, end.format("%-d %B %Y")),
                     );
                 }
+            }
+        }
+
+        if s.bills || s.family {
+            for (i, (id, title, body)) in crate::family::reminders(c, day, s.bills, s.family)?.into_iter().enumerate() {
+                push(id, day.and_time(time(&s.home_time, "09:00")) + Duration::minutes(15 + i as i64), title, body);
             }
         }
 

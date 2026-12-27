@@ -123,6 +123,8 @@ pub struct Paper {
     pub file_name: String,
     pub mime: String,
     pub size: i64,
+    /// A home project this paper belongs to, such as a photo of the work.
+    pub project_id: Option<String>,
     /// The file as base64. Lists leave it empty. When saving, empty keeps the stored file.
     pub data: String,
     pub created_at: String,
@@ -139,13 +141,14 @@ fn paper_row(r: &Row, with_data: bool) -> rusqlite::Result<Paper> {
         file_name: r.get("file_name")?,
         mime: r.get("mime")?,
         size: r.get("size")?,
+        project_id: r.get("project_id")?,
         data: if with_data { r.get("data")? } else { String::new() },
         created_at: r.get("created_at")?,
         updated_at: r.get("updated_at")?,
     })
 }
 
-const PAPER_COLS: &str = "id, category, name, notes, expires_on, file_name, mime, size, created_at, updated_at";
+const PAPER_COLS: &str = "id, category, name, notes, expires_on, file_name, mime, size, created_at, updated_at, project_id";
 
 pub fn list_papers(c: &Connection) -> Result<Vec<Paper>> {
     let mut stmt = c.prepare(&format!("SELECT {PAPER_COLS} FROM papers ORDER BY category, name COLLATE NOCASE"))?;
@@ -191,11 +194,11 @@ pub fn save_paper(c: &Connection, mut p: Paper, remove_file: bool) -> Result<Pap
         p.size = 0;
     }
     c.execute(
-        "INSERT INTO papers(id, category, name, notes, expires_on, file_name, mime, size, data, created_at, updated_at)
-         VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+        "INSERT INTO papers(id, category, name, notes, expires_on, file_name, mime, size, data, created_at, updated_at, project_id)
+         VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
          ON CONFLICT(id) DO UPDATE SET category=excluded.category, name=excluded.name, notes=excluded.notes, expires_on=excluded.expires_on,
-           file_name=excluded.file_name, mime=excluded.mime, size=excluded.size, data=excluded.data, updated_at=excluded.updated_at",
-        params![p.id, p.category, p.name.trim(), p.notes, p.expires_on, p.file_name, p.mime, p.size, p.data, p.created_at, p.updated_at],
+           file_name=excluded.file_name, mime=excluded.mime, size=excluded.size, data=excluded.data, updated_at=excluded.updated_at, project_id=excluded.project_id",
+        params![p.id, p.category, p.name.trim(), p.notes, p.expires_on, p.file_name, p.mime, p.size, p.data, p.created_at, p.updated_at, p.project_id.clone().filter(|x| !x.is_empty())],
     )?;
     p.data = String::new();
     Ok(p)
@@ -245,8 +248,8 @@ pub fn list_utilities(c: &Connection) -> Result<Vec<UtilityEntry>> {
 }
 
 pub fn save_utility(c: &Connection, mut u: UtilityEntry) -> Result<UtilityEntry> {
-    if !["electricity", "gas", "water"].contains(&u.utility.as_str()) {
-        bail!("Choose electricity, gas or water");
+    if !["electricity", "gas", "water", "solar"].contains(&u.utility.as_str()) {
+        bail!("Choose electricity, gas, water or solar");
     }
     if u.reading.is_none() && u.usage.is_none() && u.cost.is_none() {
         bail!("Enter a meter reading, an amount used or a cost");
@@ -277,6 +280,8 @@ pub struct PantryItem {
     pub name: String,
     pub qty: String,
     pub category: String,
+    /// The last good day for this food.
+    pub use_by: Option<String>,
     pub updated_at: String,
 }
 
@@ -303,7 +308,7 @@ pub fn pantry_names(c: &Connection) -> Result<HashSet<String>> {
 pub fn list_pantry(c: &Connection) -> Result<Vec<PantryItem>> {
     let mut stmt = c.prepare("SELECT * FROM pantry_items ORDER BY category, name COLLATE NOCASE")?;
     let rows = stmt
-        .query_map([], |r| Ok(PantryItem { id: r.get("id")?, name: r.get("name")?, qty: r.get("qty")?, category: r.get("category")?, updated_at: r.get("updated_at")? }))?
+        .query_map([], |r| Ok(PantryItem { id: r.get("id")?, name: r.get("name")?, qty: r.get("qty")?, category: r.get("category")?, use_by: r.get("use_by")?, updated_at: r.get("updated_at")? }))?
         .collect::<Result<_, _>>()?;
     Ok(rows)
 }
@@ -324,9 +329,9 @@ pub fn save_pantry(c: &Connection, mut p: PantryItem) -> Result<PantryItem> {
         p.category = crate::ingredients::categorize(&p.name).to_string();
     }
     c.execute(
-        "INSERT INTO pantry_items(id, name, qty, category, updated_at) VALUES(?1, ?2, ?3, ?4, ?5)
-         ON CONFLICT(id) DO UPDATE SET name=excluded.name, qty=excluded.qty, category=excluded.category, updated_at=excluded.updated_at",
-        params![p.id, p.name.trim(), p.qty.trim(), p.category, p.updated_at],
+        "INSERT INTO pantry_items(id, name, qty, category, updated_at, use_by) VALUES(?1, ?2, ?3, ?4, ?5, ?6)
+         ON CONFLICT(id) DO UPDATE SET name=excluded.name, qty=excluded.qty, category=excluded.category, updated_at=excluded.updated_at, use_by=excluded.use_by",
+        params![p.id, p.name.trim(), p.qty.trim(), p.category, p.updated_at, p.use_by.clone().filter(|d| !d.is_empty())],
     )?;
     Ok(p)
 }
@@ -427,6 +432,60 @@ pub fn calendar(c: &Connection, start: &str, end: &str) -> Result<Vec<CalendarEv
             out.push(CalendarEvent { date: x, kind: "paper".into(), title: format!("Ends: {}", p.name), detail: p.category, member_id: None, link: "/papers".into(), done: false });
         }
     }
+    out.extend(crate::family::calendar(c, from, to)?);
     out.sort_by(|a, b| a.date.cmp(&b.date));
     Ok(out)
+}
+
+// ---------------- pantry helpers ----------------
+
+/// Look up a product by its barcode in Open Food Facts, a public database. The request holds the barcode and nothing else.
+pub async fn lookup_barcode(http: &reqwest::Client, code: &str) -> Result<serde_json::Value> {
+    let code: String = code.chars().filter(|c| c.is_ascii_digit()).collect();
+    if !(6..=14).contains(&code.len()) {
+        bail!("A barcode has 6 to 14 digits");
+    }
+    let url = format!("https://world.openfoodfacts.org/api/v2/product/{code}.json?fields=product_name,brands,quantity");
+    let res = http.get(url).header("User-Agent", "HomeApp/1.0").timeout(std::time::Duration::from_secs(12)).send().await.map_err(|_| anyhow!("Could not reach the product database"))?;
+    let v: serde_json::Value = res.json().await.map_err(|_| anyhow!("The product database gave an answer the app could not read"))?;
+    let name = v["product"]["product_name"].as_str().unwrap_or_default().trim().to_string();
+    if name.is_empty() {
+        bail!("The product database does not know this barcode. Type the name instead.");
+    }
+    let brand = v["product"]["brands"].as_str().unwrap_or_default().split(',').next().unwrap_or_default().trim().to_string();
+    let name = if brand.is_empty() || name.to_lowercase().contains(&brand.to_lowercase()) { name } else { format!("{brand} {name}") };
+    Ok(serde_json::json!({ "name": name, "qty": v["product"]["quantity"].as_str().unwrap_or_default() }))
+}
+
+pub const COOK_SYSTEM: &str = "You suggest family dinners from the food a household already has. \
+Prefer ideas that use food with an early use-by date. Prefer a saved recipe when one fits, and then copy its title exactly into saved_recipe. \
+Keep each idea simple. List only a few missing ingredients. Assume the household has water, salt, pepper and cooking oil.";
+
+pub fn cook_schema() -> serde_json::Value {
+    let list = serde_json::json!({ "type": "array", "items": { "type": "string" } });
+    serde_json::json!({
+        "type": "object", "additionalProperties": false, "required": ["ideas"],
+        "properties": { "ideas": { "type": "array", "items": {
+            "type": "object", "additionalProperties": false, "required": ["title", "description", "uses", "missing", "saved_recipe"],
+            "properties": {
+                "title": { "type": "string" },
+                "description": { "type": "string", "description": "Two short sentences on how to make it." },
+                "uses": list, "missing": list,
+                "saved_recipe": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "The exact title of a saved recipe, or null." }
+            } } } }
+    })
+}
+
+/// The text Claude gets: the pantry and the titles of the saved recipes. No names of people.
+pub fn cook_prompt(c: &Connection) -> Result<String> {
+    let pantry = list_pantry(c)?;
+    if pantry.is_empty() {
+        bail!("Add food to the pantry first");
+    }
+    let food: Vec<String> = pantry
+        .iter()
+        .map(|p| format!("- {}{}{}", p.name, if p.qty.is_empty() { String::new() } else { format!(" ({})", p.qty) }, p.use_by.as_ref().map(|d| format!(", use by {d}")).unwrap_or_default()))
+        .collect();
+    let recipes: Vec<String> = store::list_recipes(c)?.into_iter().map(|r| format!("- {}", r.title)).collect();
+    Ok(format!("Today is {}.\n\nFood at home:\n{}\n\nSaved recipes:\n{}\n\nSuggest 4 dinners.", dates::fmt(dates::today()), food.join("\n"), recipes.join("\n")))
 }

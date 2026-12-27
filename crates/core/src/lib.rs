@@ -10,12 +10,15 @@ pub mod claude_code;
 pub mod dates;
 pub mod db;
 pub mod extras;
+pub mod family;
+pub mod generic;
 pub mod fitness;
 pub mod home;
 pub mod import;
 pub mod ingredients;
 pub mod models;
 pub mod seed;
+pub mod offers;
 pub mod recalls;
 pub mod reminders;
 pub mod rewards;
@@ -124,7 +127,7 @@ impl App {
     /// Adult-only actions need the parent PIN, when the household has set one.
     fn require_adult(&self, c: &Connection, args: &Value) -> Result<()> {
         let pin = store::get_settings(c)?.rewards.pin;
-        if !pin.is_empty() && opt_arg::<String>(args, "pin").unwrap_or_default() != pin {
+        if !pin.is_empty() && !rewards::pin_matches(&pin, &opt_arg::<String>(args, "pin").unwrap_or_default()) {
             bail!("Enter the parent PIN to do this");
         }
         Ok(())
@@ -481,7 +484,7 @@ impl App {
             }
             "rewards.checkPin" => {
                 let pin = store::get_settings(&self.conn())?.rewards.pin;
-                Ok(json!({ "ok": pin.is_empty() || arg::<String>(&args, "pin")? == pin }))
+                Ok(json!({ "ok": pin.is_empty() || rewards::pin_matches(&pin, &arg::<String>(&args, "pin")?) }))
             }
             "rewards.setPin" => {
                 let c = self.conn();
@@ -491,7 +494,7 @@ impl App {
                     bail!("A PIN has 4 to 8 digits");
                 }
                 let mut s = store::get_settings(&c)?;
-                s.rewards.pin = pin;
+                s.rewards.pin = if pin.is_empty() { pin } else { rewards::hash_pin(&pin) };
                 store::save_settings(&c, &s)?;
                 self.settings_json(&c)
             }
@@ -570,7 +573,166 @@ impl App {
             }
             "pantry.fromShopping" => Ok(json!({ "moved": extras::stock_from_shopping(&self.conn())? })),
 
+            // ---------- plain lists ----------
+            "bills.list" => {
+                let c = self.conn();
+                let bills = generic::list(&c, "bills", None, "next_due IS NULL, next_due, name COLLATE NOCASE")?;
+                let yearly: f64 = bills.iter().map(family::yearly_cost).sum();
+                Ok(json!({ "bills": bills, "yearly": yearly, "log": generic::list(&c, "bill_log", None, "date DESC, updated_at DESC LIMIT 200")? }))
+            }
+            "bills.save" => generic::save(&self.conn(), "bills", &arg::<Value>(&args, "bill")?, "name"),
+            "bills.pay" => family::pay_bill(&self.conn(), &arg::<String>(&args, "id")?, &opt_arg::<String>(&args, "date").unwrap_or_else(|| dates::fmt(dates::today())), opt_arg(&args, "amount")),
+            "bills.unpay" => {
+                family::unpay_bill(&self.conn(), &arg::<String>(&args, "logId")?)?;
+                Ok(ok())
+            }
+            "todos.save" => family::save_todo(&self.conn(), arg(&args, "todo")?),
+            "todos.clearDone" => {
+                self.conn().execute("DELETE FROM todos WHERE done = 1", [])?;
+                Ok(ok())
+            }
+            "sheets.get" => {
+                let id: String = arg(&args, "id")?;
+                let row = generic::get(&self.conn(), "info_sheets", &id)?;
+                let data: Value = row.and_then(|r| serde_json::from_str(r["data"].as_str().unwrap_or("{}")).ok()).unwrap_or_else(|| json!({}));
+                Ok(json!({ "id": id, "data": data }))
+            }
+            "sheets.save" => {
+                let id: String = arg(&args, "id")?;
+                if !["emergency", "sitter"].contains(&id.as_str()) {
+                    bail!("Unknown sheet");
+                }
+                generic::save(&self.conn(), "info_sheets", &json!({ "id": id, "data": arg::<Value>(&args, "data")?.to_string() }), "")?;
+                Ok(ok())
+            }
+            "projects.list" | "vehicles.list" | "pets.list" | "petEvents.list" | "todos.list" | "events.list" | "jobs.list" | "reading.list" => {
+                let (table, order) = match cmd {
+                    "projects.list" => ("projects", "status = 'done', COALESCE(finished, started, updated_at) DESC"),
+                    "vehicles.list" => ("vehicles", "name COLLATE NOCASE"),
+                    "pets.list" => ("pets", "name COLLATE NOCASE"),
+                    "petEvents.list" => ("pet_events", "COALESCE(next_due, date) DESC"),
+                    "todos.list" => ("todos", "done, due IS NULL, due, created_at"),
+                    "events.list" => ("events", "date"),
+                    "jobs.list" => ("jobs", "status = 'done', updated_at DESC LIMIT 60"),
+                    _ => ("reading_log", "date DESC, updated_at DESC LIMIT 200"),
+                };
+                let member: Option<String> = opt_arg(&args, "memberId");
+                Ok(json!(generic::list(&self.conn(), table, member.as_deref().map(|m| ("member_id", m)), order)?))
+            }
+            "projects.save" => generic::save(&self.conn(), "projects", &arg::<Value>(&args, "project")?, "name"),
+            "vehicles.save" => generic::save(&self.conn(), "vehicles", &arg::<Value>(&args, "vehicle")?, "name"),
+            "pets.save" => generic::save(&self.conn(), "pets", &arg::<Value>(&args, "pet")?, "name"),
+            "petEvents.save" => generic::save(&self.conn(), "pet_events", &arg::<Value>(&args, "event")?, "name"),
+            "events.save" => {
+                let e: Value = arg(&args, "event")?;
+                dates::parse(e["date"].as_str().unwrap_or_default()).map_err(|_| anyhow!("Choose a date"))?;
+                generic::save(&self.conn(), "events", &e, "title")
+            }
+            "projects.delete" | "vehicles.delete" | "pets.delete" | "petEvents.delete" | "todos.delete" | "events.delete" | "bills.delete" => {
+                let table = match cmd.split('.').next().unwrap_or_default() {
+                    "petEvents" => "pet_events",
+                    other => other,
+                };
+                let c = self.conn();
+                let id: String = arg(&args, "id")?;
+                if table == "projects" {
+                    c.execute("UPDATE papers SET project_id = NULL, updated_at = ?1 WHERE project_id = ?2", rusqlite::params![db::now(), id])?;
+                }
+                generic::delete(&c, table, &id)?;
+                Ok(ok())
+            }
+
+            // ---------- extra jobs and reading ----------
+            "jobs.save" => {
+                let c = self.conn();
+                self.require_adult(&c, &args)?;
+                generic::save(&c, "jobs", &arg::<Value>(&args, "job")?, "name")
+            }
+            "jobs.delete" => {
+                let c = self.conn();
+                self.require_adult(&c, &args)?;
+                generic::delete(&c, "jobs", &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
+            "jobs.claim" => {
+                rewards::claim_job(&self.conn(), &arg::<String>(&args, "id")?, &arg::<String>(&args, "memberId")?)?;
+                Ok(ok())
+            }
+            "jobs.release" => {
+                rewards::release_job(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
+            "jobs.done" => {
+                let c = self.conn();
+                let by_adult = opt_arg(&args, "byAdult").unwrap_or(false);
+                if by_adult {
+                    self.require_adult(&c, &args)?;
+                }
+                Ok(json!(rewards::finish_job(&c, &arg::<String>(&args, "id")?, by_adult)?))
+            }
+            "reading.save" => {
+                let c = self.conn();
+                let by_adult = opt_arg(&args, "byAdult").unwrap_or(false);
+                if by_adult {
+                    self.require_adult(&c, &args)?;
+                }
+                let date = opt_arg::<String>(&args, "date").unwrap_or_else(|| dates::fmt(dates::today()));
+                rewards::log_reading(&c, &arg::<String>(&args, "memberId")?, &date, arg(&args, "minutes")?, &opt_arg::<String>(&args, "title").unwrap_or_default(), by_adult)
+            }
+            "reading.delete" => {
+                let c = self.conn();
+                let id: String = arg(&args, "id")?;
+                if !rewards::ref_pending(&c, "reading", &id)? {
+                    self.require_adult(&c, &args)?;
+                }
+                rewards::delete_reading(&c, &id)?;
+                Ok(ok())
+            }
+
+            // ---------- pantry helpers ----------
+            "pantry.lookupBarcode" => extras::lookup_barcode(&self.http, &arg::<String>(&args, "code")?).await,
+            "pantry.suggest" => {
+                let prompt = extras::cook_prompt(&self.conn())?;
+                let ai = self.claude()?.ok_or_else(|| anyhow!("Set up Claude in Settings to get ideas."))?;
+                let mut v = ai.structured(extras::COOK_SYSTEM, prompt, extras::cook_schema()).await?;
+                let recipes = store::list_recipes(&self.conn())?;
+                if let Some(ideas) = v["ideas"].as_array_mut() {
+                    for idea in ideas {
+                        let id = idea["saved_recipe"].as_str().and_then(|t| recipes.iter().find(|r| r.title.eq_ignore_ascii_case(t.trim()))).map(|r| r.id.clone());
+                        idea["recipeId"] = json!(id);
+                    }
+                }
+                Ok(v)
+            }
+
+            // ---------- sponsored suggestions ----------
+            "offers.refresh" => {
+                let s = store::get_settings(&self.conn())?.offers;
+                let url = if s.url.trim().is_empty() { offers::DEFAULT_URL.to_string() } else { s.url.trim().to_string() };
+                if !s.enabled || url.is_empty() {
+                    return Ok(json!({ "count": 0 }));
+                }
+                let list = offers::fetch(&self.http, &url).await?;
+                offers::store(&self.conn(), &list)?;
+                Ok(json!({ "count": list.offers.len(), "updated": list.updated }))
+            }
+            "offers.matched" => {
+                let c = self.conn();
+                let s = store::get_settings(&c)?;
+                if !s.offers.enabled {
+                    return Ok(json!({ "byAppliance": {}, "count": 0, "fetchedAt": "" }));
+                }
+                let list = offers::cached(&c)?;
+                Ok(json!({ "byAppliance": offers::matched(&list, &home::list_appliances(&c)?, &s.energy.region, dates::today()), "count": list.offers.len(), "fetchedAt": list.fetched_at }))
+            }
+            "offers.tap" => {
+                let list = offers::cached(&self.conn())?;
+                offers::report_tap(&self.http, &list.click_url, &arg::<String>(&args, "id")?).await;
+                Ok(ok())
+            }
+
             // ---------- calendar ----------
+            "calendar.ics" => Ok(json!({ "ics": family::ics(&self.conn(), dates::today())? })),
             "calendar.list" => Ok(json!(extras::calendar(&self.conn(), &arg::<String>(&args, "start")?, &arg::<String>(&args, "end")?)?)),
 
             // ---------- sync ----------

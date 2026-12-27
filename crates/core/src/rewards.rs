@@ -26,6 +26,8 @@ pub struct RewardSettings {
     pub pin: String,
     /// One savings goal for each member id.
     pub goals: BTreeMap<String, Goal>,
+    /// Points for 10 minutes of reading. 0 turns this off.
+    pub reading_points: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -37,7 +39,7 @@ pub struct Goal {
 
 impl Default for RewardSettings {
     fn default() -> Self {
-        Self { approval: true, workout_points: 10, point_value: 0.0, pin: String::new(), goals: BTreeMap::new() }
+        Self { approval: true, workout_points: 10, point_value: 0.0, pin: String::new(), goals: BTreeMap::new(), reading_points: 2 }
     }
 }
 
@@ -581,4 +583,111 @@ pub fn board(c: &Connection, date: &str) -> Result<Board> {
     let mut stmt = c.prepare("SELECT * FROM points WHERE status = 'pending' ORDER BY date, updated_at")?;
     let pending = stmt.query_map([], point_row)?.collect::<Result<_, _>>()?;
     Ok(Board { date: d, week_start: w0, members, chores, assignments, done, pending, rewards: list_rewards(c)? })
+}
+
+// ---------------- the parent PIN ----------------
+
+/// Scramble a PIN for storage, with a fresh random salt. The stored text does not show the PIN.
+pub fn hash_pin(pin: &str) -> String {
+    let salt = crate::db::new_id().replace('-', "");
+    format!("h1${salt}${}", stretch(pin, &salt))
+}
+
+fn stretch(pin: &str, salt: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::digest(format!("{salt}:{pin}").as_bytes());
+    // Many rounds make each guess slow for someone who reads the database.
+    for _ in 0..20_000 {
+        h = Sha256::digest(h);
+    }
+    h.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Whether `given` is the stored PIN. An old database may still hold the PIN as plain text.
+pub fn pin_matches(stored: &str, given: &str) -> bool {
+    match stored.strip_prefix("h1$").and_then(|rest| rest.split_once('$')) {
+        Some((salt, hash)) => stretch(given, salt) == hash,
+        None => stored == given,
+    }
+}
+
+// ---------------- extra jobs ----------------
+
+/// A child takes an open job.
+pub fn claim_job(c: &Connection, id: &str, member_id: &str) -> Result<()> {
+    store::get_member(c, member_id)?;
+    let n = c.execute("UPDATE jobs SET claimed_by = ?1, status = 'claimed', updated_at = ?2 WHERE id = ?3 AND status = 'open'", params![member_id, now(), id])?;
+    if n == 0 {
+        bail!("Someone else took this job");
+    }
+    Ok(())
+}
+
+/// Give a claimed job back.
+pub fn release_job(c: &Connection, id: &str) -> Result<()> {
+    c.execute("UPDATE jobs SET claimed_by = NULL, status = 'open', updated_at = ?1 WHERE id = ?2 AND status = 'claimed'", params![now(), id])?;
+    Ok(())
+}
+
+/// The job is finished. The points wait for an adult, like a chore.
+pub fn finish_job(c: &Connection, id: &str, by_adult: bool) -> Result<PointEntry> {
+    let job = crate::generic::need(c, "jobs", id)?;
+    let (Some(member_id), "claimed") = (job["claimedBy"].as_str(), job["status"].as_str().unwrap_or_default()) else { bail!("Take the job first") };
+    let pending = store::get_settings(c)?.rewards.approval && !by_adult;
+    c.execute("UPDATE jobs SET status = 'done', updated_at = ?1 WHERE id = ?2", params![now(), id])?;
+    insert_point(
+        c,
+        PointEntry {
+            member_id: member_id.into(),
+            date: dates::fmt(dates::today()),
+            kind: "job".into(),
+            ref_id: Some(id.into()),
+            description: format!("{} {}", job["emoji"].as_str().unwrap_or_default(), job["name"].as_str().unwrap_or_default()).trim().to_string(),
+            points: job["points"].as_i64().unwrap_or(0),
+            status: if pending { "pending" } else { "approved" }.into(),
+            ..Default::default()
+        },
+    )
+}
+
+// ---------------- reading log ----------------
+
+/// Record reading time. Children earn points for it.
+pub fn log_reading(c: &Connection, member_id: &str, date: &str, minutes: i64, title: &str, by_adult: bool) -> Result<serde_json::Value> {
+    let m = store::get_member(c, member_id)?;
+    dates::parse(date)?;
+    if !(1..=600).contains(&minutes) {
+        bail!("Enter the minutes, from 1 to 600");
+    }
+    let row = crate::generic::save(c, "reading_log", &serde_json::json!({ "memberId": member_id, "date": date, "minutes": minutes, "title": title }), "")?;
+    let s = store::get_settings(c)?.rewards;
+    let points = minutes * s.reading_points / 10;
+    if m.kind == "child" && points > 0 {
+        insert_point(
+            c,
+            PointEntry {
+                member_id: member_id.into(),
+                date: date.into(),
+                kind: "reading".into(),
+                ref_id: row["id"].as_str().map(str::to_string),
+                description: format!("📖 Read for {minutes} minutes{}", if title.trim().is_empty() { String::new() } else { format!(": {}", title.trim()) }),
+                points,
+                status: if s.approval && !by_adult { "pending" } else { "approved" }.into(),
+                ..Default::default()
+            },
+        )?;
+    }
+    Ok(row)
+}
+
+/// Remove a reading entry and its points.
+pub fn delete_reading(c: &Connection, id: &str) -> Result<()> {
+    c.execute("DELETE FROM points WHERE kind = 'reading' AND ref_id = ?1", [id])?;
+    crate::generic::delete(c, "reading_log", id)
+}
+
+/// Whether the points of a reading entry or a job still wait for an adult.
+pub fn ref_pending(c: &Connection, kind: &str, ref_id: &str) -> Result<bool> {
+    let status: Option<String> = c.query_row("SELECT status FROM points WHERE kind = ?1 AND ref_id = ?2", params![kind, ref_id], |r| r.get(0)).optional()?;
+    Ok(status.as_deref() != Some("approved"))
 }
