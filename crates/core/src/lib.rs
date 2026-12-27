@@ -9,15 +9,18 @@ pub mod claude;
 pub mod claude_code;
 pub mod dates;
 pub mod db;
+pub mod extras;
 pub mod fitness;
 pub mod home;
 pub mod import;
 pub mod ingredients;
 pub mod models;
 pub mod seed;
+pub mod recalls;
 pub mod reminders;
 pub mod rewards;
 pub mod store;
+pub mod sync;
 pub mod units;
 
 use anyhow::{anyhow, bail, Context, Result};
@@ -108,11 +111,23 @@ impl App {
         v["anthropicApiKey"] = json!("");
         let has_key = !s.anthropic_api_key.is_empty() || env_key;
         v["hasApiKey"] = json!(has_key);
+        // The same goes for the parent PIN.
+        v["rewards"]["pin"] = json!("");
+        v["hasPin"] = json!(!s.rewards.pin.is_empty());
         let cc = claude_code::find(&s.claude_code_path);
         v["claudeCodeFound"] = json!(cc.as_ref().map(|p| p.display().to_string()));
         // Whether AI import works with the chosen provider.
         v["hasAi"] = json!(if s.ai_provider == "claudeCode" { cc.is_some() } else { has_key });
         Ok(v)
+    }
+
+    /// Adult-only actions need the parent PIN, when the household has set one.
+    fn require_adult(&self, c: &Connection, args: &Value) -> Result<()> {
+        let pin = store::get_settings(c)?.rewards.pin;
+        if !pin.is_empty() && opt_arg::<String>(args, "pin").unwrap_or_default() != pin {
+            bail!("Enter the parent PIN to do this");
+        }
+        Ok(())
     }
 
     /// Run one API command. Errors become `{ "error": "..." }` in the shells.
@@ -176,6 +191,11 @@ impl App {
                 let c = self.conn();
                 let current = store::get_settings(&c)?;
                 let mut s: Settings = arg(&args, "settings")?;
+                // The PIN changes only through "rewards.setPin", and the rules need the PIN.
+                s.rewards.pin = current.rewards.pin.clone();
+                if serde_json::to_value(&s.rewards)? != serde_json::to_value(&current.rewards)? {
+                    self.require_adult(&c, &args)?;
+                }
                 // The key only changes when the UI sends "apiKey" explicitly.
                 s.anthropic_api_key = match opt_arg::<String>(&args, "apiKey") {
                     Some(k) => k,
@@ -422,44 +442,144 @@ impl App {
                 let date = opt_arg::<String>(&args, "date").unwrap_or_else(|| dates::fmt(dates::today()));
                 Ok(json!(rewards::board(&self.conn(), &date)?))
             }
-            "chores.save" => Ok(json!(rewards::save_chore(&self.conn(), arg(&args, "chore")?)?)),
+            "chores.save" => {
+                let c = self.conn();
+                self.require_adult(&c, &args)?;
+                Ok(json!(rewards::save_chore(&c, arg(&args, "chore")?)?))
+            }
             "chores.delete" => {
-                rewards::delete_chore(&self.conn(), &arg::<String>(&args, "id")?)?;
+                let c = self.conn();
+                self.require_adult(&c, &args)?;
+                rewards::delete_chore(&c, &arg::<String>(&args, "id")?)?;
                 Ok(ok())
             }
             "chores.complete" => {
+                let c = self.conn();
+                let by_adult = opt_arg(&args, "byAdult").unwrap_or(false);
+                if by_adult {
+                    self.require_adult(&c, &args)?;
+                }
                 let date = opt_arg::<String>(&args, "date").unwrap_or_else(|| dates::fmt(dates::today()));
-                Ok(json!(rewards::complete_chore(
-                    &self.conn(),
-                    &arg::<String>(&args, "choreId")?,
-                    &arg::<String>(&args, "memberId")?,
-                    &date,
-                    opt_arg(&args, "byAdult").unwrap_or(false),
-                )?))
+                Ok(json!(rewards::complete_chore(&c, &arg::<String>(&args, "choreId")?, &arg::<String>(&args, "memberId")?, &date, by_adult, opt_arg(&args, "photo"))?))
             }
-            "rewards.save" => Ok(json!(rewards::save_reward(&self.conn(), arg(&args, "reward")?)?)),
+            "rewards.save" => {
+                let c = self.conn();
+                self.require_adult(&c, &args)?;
+                Ok(json!(rewards::save_reward(&c, arg(&args, "reward")?)?))
+            }
             "rewards.delete" => {
-                rewards::delete_reward(&self.conn(), &arg::<String>(&args, "id")?)?;
+                let c = self.conn();
+                self.require_adult(&c, &args)?;
+                rewards::delete_reward(&c, &arg::<String>(&args, "id")?)?;
                 Ok(ok())
             }
             "rewards.redeem" => Ok(json!(rewards::redeem(&self.conn(), &arg::<String>(&args, "rewardId")?, &arg::<String>(&args, "memberId")?)?)),
+            "rewards.payout" => {
+                let c = self.conn();
+                self.require_adult(&c, &args)?;
+                Ok(json!(rewards::payout(&c, &arg::<String>(&args, "memberId")?, arg(&args, "points")?)?))
+            }
+            "rewards.checkPin" => {
+                let pin = store::get_settings(&self.conn())?.rewards.pin;
+                Ok(json!({ "ok": pin.is_empty() || arg::<String>(&args, "pin")? == pin }))
+            }
+            "rewards.setPin" => {
+                let c = self.conn();
+                self.require_adult(&c, &json!({ "pin": opt_arg::<String>(&args, "current") }))?;
+                let pin: String = opt_arg(&args, "pin").unwrap_or_default();
+                if !pin.is_empty() && (pin.len() < 4 || pin.len() > 8 || !pin.chars().all(|ch| ch.is_ascii_digit())) {
+                    bail!("A PIN has 4 to 8 digits");
+                }
+                let mut s = store::get_settings(&c)?;
+                s.rewards.pin = pin;
+                store::save_settings(&c, &s)?;
+                self.settings_json(&c)
+            }
             "points.list" => {
                 let member: Option<String> = opt_arg(&args, "memberId");
                 Ok(json!(rewards::list_points(&self.conn(), member.as_deref(), opt_arg(&args, "limit").unwrap_or(50))?))
             }
-            "points.add" => Ok(json!(rewards::add_bonus(
-                &self.conn(),
-                &arg::<String>(&args, "memberId")?,
-                arg(&args, "points")?,
-                &opt_arg::<String>(&args, "description").unwrap_or_default(),
-            )?)),
+            "points.photo" => Ok(json!({ "data": rewards::get_photo(&self.conn(), &arg::<String>(&args, "id")?)? })),
+            "points.add" => {
+                let c = self.conn();
+                self.require_adult(&c, &args)?;
+                Ok(json!(rewards::add_bonus(&c, &arg::<String>(&args, "memberId")?, arg(&args, "points")?, &opt_arg::<String>(&args, "description").unwrap_or_default())?))
+            }
             "points.approve" => {
-                rewards::approve(&self.conn(), &arg::<String>(&args, "id")?)?;
+                let c = self.conn();
+                self.require_adult(&c, &args)?;
+                rewards::approve(&c, &arg::<String>(&args, "id")?)?;
                 Ok(ok())
             }
             "points.delete" => {
-                rewards::delete_point(&self.conn(), &arg::<String>(&args, "id")?)?;
+                let c = self.conn();
+                let id: String = arg(&args, "id")?;
+                // A child can take back a chore that still waits. Anything else needs an adult.
+                if !rewards::is_pending(&c, &id)? || opt_arg(&args, "byAdult").unwrap_or(false) {
+                    self.require_adult(&c, &args)?;
+                }
+                rewards::delete_point(&c, &id)?;
                 Ok(ok())
+            }
+
+            // ---------- appliance extras ----------
+            "appliances.readReceipt" => {
+                let (mime, data) = home::clean_base64(&opt_arg::<String>(&args, "mime").unwrap_or_default(), &arg::<String>(&args, "data")?)?;
+                let ai = self.claude()?.ok_or_else(|| anyhow!("Set up Claude in Settings to read receipts."))?;
+                let v = ai
+                    .structured_from_file(home::RECEIPT_SYSTEM, "Extract the details of the product from this receipt or warranty.", &mime, &data, home::receipt_schema())
+                    .await?;
+                home::receipt_fields(&v)
+            }
+            "appliances.checkRecalls" => {
+                let a = home::get_appliance(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(json!(recalls::check(&self.http, &a.brand, &a.model, &a.category, &a.name).await?))
+            }
+
+            // ---------- service providers ----------
+            "providers.list" => Ok(json!(extras::list_providers(&self.conn())?)),
+            "providers.save" => Ok(json!(extras::save_provider(&self.conn(), arg(&args, "provider")?)?)),
+            "providers.delete" => {
+                extras::delete_provider(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
+
+            // ---------- household papers ----------
+            "papers.list" => Ok(json!(extras::list_papers(&self.conn())?)),
+            "papers.get" => Ok(json!(extras::get_paper(&self.conn(), &arg::<String>(&args, "id")?)?)),
+            "papers.save" => Ok(json!(extras::save_paper(&self.conn(), arg(&args, "paper")?, opt_arg(&args, "removeFile").unwrap_or(false))?)),
+            "papers.delete" => {
+                extras::delete_paper(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
+
+            // ---------- utilities ----------
+            "utilities.list" => Ok(json!(extras::list_utilities(&self.conn())?)),
+            "utilities.save" => Ok(json!(extras::save_utility(&self.conn(), arg(&args, "entry")?)?)),
+            "utilities.delete" => {
+                extras::delete_utility(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
+
+            // ---------- pantry ----------
+            "pantry.list" => Ok(json!(extras::list_pantry(&self.conn())?)),
+            "pantry.save" => Ok(json!(extras::save_pantry(&self.conn(), arg(&args, "item")?)?)),
+            "pantry.delete" => {
+                extras::delete_pantry(&self.conn(), &arg::<String>(&args, "id")?)?;
+                Ok(ok())
+            }
+            "pantry.fromShopping" => Ok(json!({ "moved": extras::stock_from_shopping(&self.conn())? })),
+
+            // ---------- calendar ----------
+            "calendar.list" => Ok(json!(extras::calendar(&self.conn(), &arg::<String>(&args, "start")?, &arg::<String>(&args, "end")?)?)),
+
+            // ---------- sync ----------
+            "sync.changes" => sync::changes(&self.conn(), opt_arg(&args, "after").unwrap_or(0), opt_arg(&args, "limit").unwrap_or(300)),
+            "sync.apply" => {
+                let list: Vec<Value> = arg(&args, "changes")?;
+                let c = self.conn();
+                let changed = sync::apply(&c, &list)?;
+                Ok(json!({ "changed": changed, "databaseId": sync::database_id(&c)? }))
             }
 
             // ---------- data ----------

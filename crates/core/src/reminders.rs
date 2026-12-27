@@ -102,6 +102,7 @@ pub fn upcoming(c: &Connection, from: NaiveDateTime, to: NaiveDateTime) -> Resul
     let members = store::list_members(c)?;
     let name_of = |id: &str| members.iter().find(|m| m.id == id).map(|m| m.name.clone()).unwrap_or_default();
     let tasks = if s.home { home::list_tasks(c)? } else { vec![] };
+    let papers = if s.warranty { crate::extras::list_papers(c)? } else { vec![] };
     let appliances = if s.warranty { home::list_appliances(c)? } else { vec![] };
     let chores: Vec<_> = if s.chores { rewards::list_chores(c)?.into_iter().filter(|ch| ch.active && ch.frequency == "daily").collect() } else { vec![] };
     let mut day = from.date();
@@ -246,12 +247,26 @@ pub fn upcoming(c: &Connection, from: NaiveDateTime, to: NaiveDateTime) -> Resul
             }
         }
 
+        if s.warranty {
+            for p in &papers {
+                let Some(end) = p.expires_on.as_deref().and_then(|x| dates::parse(x).ok()) else { continue };
+                if (end - day).num_days() == 30 {
+                    push(
+                        format!("paper:{}:{d}", p.id),
+                        day.and_time(time(&s.home_time, "09:00")) + Duration::minutes(10),
+                        "A household paper ends soon 📄".into(),
+                        format!("{} ends on {}.", p.name, end.format("%-d %B %Y")),
+                    );
+                }
+            }
+        }
+
         if s.chores && !chores.is_empty() {
             let mut stmt = c.prepare("SELECT 1 FROM points WHERE kind = 'chore' AND ref_id = ?1 AND member_id = ?2 AND date = ?3")?;
             let mut lines = vec![];
             for m in members.iter().filter(|m| m.kind == "child") {
                 let mut left = vec![];
-                for ch in chores.iter().filter(|ch| ch.member_ids.is_empty() || ch.member_ids.contains(&m.id)) {
+                for ch in chores.iter().filter(|ch| rewards::is_for(ch, &members, &m.id, day)) {
                     if !stmt.exists(rusqlite::params![ch.id, m.id, d])? {
                         left.push(ch.name.clone());
                     }

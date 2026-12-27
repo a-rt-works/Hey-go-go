@@ -1,10 +1,10 @@
 import { Badge, Box, Button, Card, Group, Progress, RingProgress, SimpleGrid, Stack, Text, ThemeIcon, Title } from "@mantine/core";
 import { IconCalendarPlus, IconCheck, IconFlame, IconPlayerPlayFilled, IconPlus, IconSparkles } from "@tabler/icons-react";
 import { call } from "../api";
-import type { Appliance, ChoreBoard, FoodEntry, MaintenanceTask, MealPlanEntry, PointEntry, ScheduleEntry, Summary, Targets } from "../types";
-import { Avatar, Empty, MemberSwitcher, PageHeader, attempt, navigate, toast, useApp, useData } from "../ui";
+import type { Appliance, Chore, ChoreBoard, FoodEntry, MaintenanceTask, MealPlanEntry, PointEntry, ScheduleEntry, Summary, Targets } from "../types";
+import { Avatar, Empty, MemberSwitcher, PageHeader, adultUnlocked, attempt, navigate, useApp, useData } from "../ui";
 import { SLOT_EMOJI, SLOT_LABEL, daysBetween, longDate, round, today } from "../util";
-import { ChoreLine } from "./Chores";
+import { ChoreLine, completeChore } from "./Chores";
 import { TaskRow, quickDone } from "./Maintenance";
 import { choresFor, dueInfo, warrantyInfo } from "./homeUtil";
 
@@ -70,19 +70,14 @@ export default function Today() {
   const appliances = useData<Appliance[]>("appliances.list");
 
   if (!member) return null;
-  const adult = member.kind === "adult";
+  const adult = member.kind === "adult" && adultUnlocked(settings.hasPin);
   const b = board.data;
   const onBoard = b?.members.find((m) => m.memberId === member.id);
   const showChores = !!b && b.chores.some((c) => c.active) && b.members.length > 0;
   // Late tasks and tasks due this week, and warranties that end within 60 days.
   const dueTasks = (tasks.data ?? []).filter((x) => x.nextDue && daysBetween(t, x.nextDue) <= 7).slice(0, 4);
   const endingSoon = (appliances.data ?? []).filter((a) => a.warrantyUntil && daysBetween(t, a.warrantyUntil) >= 0 && daysBetween(t, a.warrantyUntil) <= 60);
-  const tickChore = async (choreId: string, memberId: string) => {
-    const p = await attempt(() => call<PointEntry>("chores.complete", { choreId, memberId, byAdult: adult }));
-    if (!p) return;
-    toast(p.status === "pending" ? "Done! An adult will check it. ⭐" : `+${p.points} points ⭐`);
-    board.reload();
-  };
+  const tickChore = async (chore: Chore, memberId: string) => { if (await completeChore(chore, memberId, adult)) board.reload(); };
   const undoChore = async (p: PointEntry) => { await attempt(() => call("points.delete", { id: p.id })); board.reload(); };
 
   const mine = (sched.data ?? []).filter((s) => s.memberId === member.id);
@@ -203,19 +198,19 @@ export default function Today() {
         {showChores && b && (
           <Card>
             <Group justify="space-between" mb="sm">
-              <Text fw={750}>⭐ Chores{onBoard && !adult ? ` · ${onBoard.balance} points` : ""}</Text>
+              <Text fw={750}>⭐ Chores{onBoard && member.kind === "child" ? ` · ${onBoard.balance} points` : ""}</Text>
               <Button size="compact-sm" variant="subtle" component="a" href="#/chores">{adult && b.pending.length > 0 ? `${b.pending.length} to approve` : "Open"}</Button>
             </Group>
-            {onBoard && !adult ? (
+            {onBoard && member.kind === "child" ? (
               <Stack gap={0}>
-                {choresFor(b, member.id, true).map((s) => <ChoreLine key={s.chore.id} s={s} onTick={() => tickChore(s.chore.id, member.id)} onUndo={undoChore} />)}
+                {choresFor(b, member.id).map((s) => <ChoreLine key={s.chore.id} s={s} onTick={() => tickChore(s.chore, member.id)} onUndo={undoChore} />)}
               </Stack>
             ) : (
               <Stack gap={6}>
                 {b.members.map((mp) => {
                   const m = members.find((x) => x.id === mp.memberId);
                   if (!m) return null;
-                  const list = choresFor(b, m.id, m.kind === "child").filter((s) => s.chore.frequency !== "anytime");
+                  const list = choresFor(b, m.id).filter((s) => s.chore.frequency !== "anytime");
                   return (
                     <Group key={m.id} wrap="nowrap" py={4}>
                       <Avatar m={m} />

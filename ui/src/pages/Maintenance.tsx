@@ -1,18 +1,20 @@
-import { useEffect, useState } from "react";
-import { ActionIcon, Badge, Box, Button, Card, Group, Menu, Modal, NumberInput, Select, SimpleGrid, Stack, Text, TextInput, Textarea } from "@mantine/core";
+import { useEffect, useMemo, useState } from "react";
+import { BarChart } from "@mantine/charts";
+import { ActionIcon, Badge, Box, Button, Card, Group, Menu, Modal, NumberInput, Select, SimpleGrid, Stack, Table, Tabs, Text, TextInput, Textarea } from "@mantine/core";
 import { IconCheck, IconDots, IconPencil, IconPlus, IconTrash, IconCalendarCheck } from "@tabler/icons-react";
 import { call } from "../api";
-import type { Appliance, EveryUnit, MaintenanceLog, MaintenanceTask } from "../types";
+import type { Appliance, EveryUnit, MaintenanceLog, MaintenanceTask, Provider } from "../types";
 import { Avatar, Empty, PageHeader, ask, attempt, navigate, query, toast, useApp, useData } from "../ui";
 import { fullDate, today } from "../util";
+import { ContactButtons, ProvidersPanel } from "./Providers";
 import { DateInput } from "./DateInput";
-import { TASK_CATEGORIES, TASK_TEMPLATES, dueInfo, everyLabel, taskEmoji, type TaskTemplate } from "./homeUtil";
+import { SEASONAL, SEASON_LABEL, TASK_CATEGORIES, TASK_TEMPLATES, dueInfo, everyLabel, seasonOf, taskEmoji, tradeEmoji, wholeMoney, type TaskTemplate } from "./homeUtil";
 
 const blankTask = (applianceId: string | null = null): MaintenanceTask => ({
-  id: "", name: "", category: "General", notes: "", everyN: 6, everyUnit: "months", nextDue: today(), lastDone: null, memberId: null, applianceId,
+  id: "", name: "", category: "General", notes: "", everyN: 6, everyUnit: "months", nextDue: today(), lastDone: null, memberId: null, applianceId, providerId: null,
 });
 
-function TaskEditor({ task, appliances, onClose }: { task: MaintenanceTask; appliances: Appliance[]; onClose: (changed: boolean) => void }) {
+function TaskEditor({ task, appliances, providers, onClose }: { task: MaintenanceTask; appliances: Appliance[]; providers: Provider[]; onClose: (changed: boolean) => void }) {
   const { members, memberById } = useApp();
   const [x, setX] = useState(task);
   const [changed, setChanged] = useState(false);
@@ -56,7 +58,10 @@ function TaskEditor({ task, appliances, onClose }: { task: MaintenanceTask; appl
             data={members.map((m) => ({ value: m.id, label: `${m.avatar} ${m.name}` }))} />
           <Select label="For appliance" clearable searchable placeholder={appliances.length ? "None" : "No appliances yet"} value={x.applianceId} onChange={(v) => setX({ ...x, applianceId: v })}
             data={appliances.map((a) => ({ value: a.id, label: a.name }))} />
+          <Select label="Who to call" clearable searchable placeholder={providers.length ? "Nobody" : "Add providers on the Providers tab"} value={x.providerId} onChange={(v) => setX({ ...x, providerId: v })}
+            data={providers.map((p) => ({ value: p.id, label: `${tradeEmoji(p.trade)} ${p.name}` }))} />
         </SimpleGrid>
+        {providers.find((p) => p.id === x.providerId) && <ContactButtons p={providers.find((p) => p.id === x.providerId)!} />}
         <Textarea label="Notes" placeholder="Filter size, where the parts are, who to call…" autosize minRows={2} value={x.notes} onChange={(e) => setX({ ...x, notes: e.currentTarget.value })} />
 
         {task.id && (history.data?.length ?? 0) > 0 && (
@@ -154,8 +159,63 @@ export async function quickDone(t: MaintenanceTask, memberId: string | undefined
   return true;
 }
 
+/** What the household spent on maintenance, year by year. */
+function CostsPanel() {
+  const { settings } = useApp();
+  const { data } = useData<MaintenanceLog[]>("maintenance.history", { limit: 5000 });
+  const paid = useMemo(() => (data ?? []).filter((l) => l.cost != null && l.cost > 0), [data]);
+  const years = useMemo(() => {
+    const by = new Map<string, number>();
+    for (const l of paid) by.set(l.date.slice(0, 4), (by.get(l.date.slice(0, 4)) ?? 0) + l.cost!);
+    return [...by.entries()].sort().map(([year, cost]) => ({ year, Cost: Math.round(cost * 100) / 100 }));
+  }, [paid]);
+  const [year, setYear] = useState<string | null>(null);
+  const shown = year ?? years[years.length - 1]?.year;
+  const rows = paid.filter((l) => l.date.startsWith(shown ?? "x"));
+  const byCategory = new Map<string, number>();
+  for (const l of rows) byCategory.set(l.category ?? "General", (byCategory.get(l.category ?? "General") ?? 0) + l.cost!);
+  const total = rows.reduce((n, l) => n + l.cost!, 0);
+
+  if (data && paid.length === 0) {
+    return <Card><Empty emoji="🧮" title="No costs yet">Choose “Done, with date and cost” on a task. The cost shows up here.</Empty></Card>;
+  }
+  return (
+    <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
+      <Card>
+        <Text fw={800}>Cost by year</Text>
+        <Text size="sm" c="dimmed" mb="md">Tap a bar to see that year.</Text>
+        <BarChart h={240} data={years} dataKey="year" series={[{ name: "Cost", color: "orange.6" }]} tickLine="none" gridAxis="x" withTooltip barChartProps={{ barCategoryGap: "22%" }}
+          valueFormatter={(v) => wholeMoney(v, settings.currency)} barProps={{ radius: [4, 4, 0, 0], maxBarSize: 48, cursor: "pointer", onClick: (d: { year?: string }) => d.year && setYear(d.year) }} />
+      </Card>
+      <Card>
+        <Group justify="space-between" mb="xs">
+          <Text fw={800}>{shown}</Text>
+          <Select w={110} size="xs" aria-label="Year" value={shown ?? null} onChange={setYear} data={years.map((y) => y.year).reverse()} allowDeselect={false} />
+        </Group>
+        <Text fz={34} fw={800} lh={1.1}>{wholeMoney(total, settings.currency)}</Text>
+        <Text size="sm" c="dimmed" mb="sm">{rows.length} paid job{rows.length === 1 ? "" : "s"}</Text>
+        <Stack gap={4} mb="md">
+          {[...byCategory.entries()].sort((a, b) => b[1] - a[1]).map(([c, n]) => (
+            <Group key={c} justify="space-between"><Text size="sm">{taskEmoji(c)} {c}</Text><Text size="sm" fw={650}>{wholeMoney(n, settings.currency)}</Text></Group>
+          ))}
+        </Stack>
+        <Table verticalSpacing={4} fz="sm">
+          <Table.Thead><Table.Tr><Table.Th>Date</Table.Th><Table.Th>Job</Table.Th><Table.Th ta="right">Cost</Table.Th></Table.Tr></Table.Thead>
+          <Table.Tbody>
+            {rows.map((l) => (
+              <Table.Tr key={l.id}><Table.Td className="nowrap">{fullDate(l.date)}</Table.Td><Table.Td>{l.taskName}</Table.Td><Table.Td ta="right">{wholeMoney(l.cost!, settings.currency)}</Table.Td></Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Card>
+    </SimpleGrid>
+  );
+}
+
 export default function Maintenance() {
-  const { member } = useApp();
+  const { member, settings } = useApp();
+  const providers = useData<Provider[]>("providers.list");
+  const [tab, setTab] = useState<string | null>(query("tab") || "tasks");
   const tasks = useData<MaintenanceTask[]>("maintenance.list");
   const appliances = useData<Appliance[]>("appliances.list");
   const history = useData<MaintenanceLog[]>("maintenance.history", { limit: 8 });
@@ -187,6 +247,25 @@ export default function Maintenance() {
   const late = list.filter((t) => dueInfo(t).group === "late").length;
   const unused = TASK_TEMPLATES.filter((tpl) => !list.some((t) => t.name.toLowerCase() === tpl.name.toLowerCase()));
 
+  const southern = settings.energy.southern;
+  const season = seasonOf(today(), southern);
+  const seasonal = SEASONAL[season].filter((tpl) => !list.some((t) => t.name.toLowerCase() === tpl.name.toLowerCase()));
+  const addSeasonal = async (tpl: { name: string; category: string }) => {
+    const task = { ...blankTask(), ...tpl, everyN: 1, everyUnit: "years", nextDue: today() };
+    if (await attempt(() => call("maintenance.save", { task }), `Added “${tpl.name}”`)) reload();
+  };
+  const seasonCard = seasonal.length > 0 && (
+    <Card>
+      <Text fw={800}>{SEASON_LABEL[season]} checklist</Text>
+      <Text size="sm" c="dimmed" mb="sm">Jobs for this season. A task you add comes back each year. {southern ? "Seasons are set for south of the equator." : ""}</Text>
+      <Group gap={8}>
+        {seasonal.map((tpl) => (
+          <Button key={tpl.name} size="xs" variant="default" radius="xl" leftSection={<IconPlus size={13} />} onClick={() => addSeasonal(tpl)}>{taskEmoji(tpl.category)} {tpl.name}</Button>
+        ))}
+      </Group>
+    </Card>
+  );
+
   const suggestions = unused.length > 0 && (
     <Card>
       <Text fw={800}>💡 Common tasks</Text>
@@ -208,7 +287,16 @@ export default function Maintenance() {
         sub={list.length === 0 ? "Reminders for the jobs that keep your home working" : late ? `${late} task${late === 1 ? " is" : "s are"} late` : "Nothing is late"}
         right={<Button leftSection={<IconPlus size={16} />} onClick={() => setEditing(blankTask())}>Add task</Button>}
       />
-      <Stack gap="lg">
+      <Tabs value={tab} onChange={setTab} variant="pills" radius="xl" mb="lg">
+        <Tabs.List>
+          <Tabs.Tab value="tasks">Tasks</Tabs.Tab>
+          <Tabs.Tab value="costs">Costs</Tabs.Tab>
+          <Tabs.Tab value="providers">Providers</Tabs.Tab>
+        </Tabs.List>
+      </Tabs>
+      {tab === "costs" && <CostsPanel />}
+      {tab === "providers" && <ProvidersPanel tasks={list} appliances={appliances.data ?? []} />}
+      {tab === "tasks" && <Stack gap="lg">
         {tasks.data && list.length === 0 && (
           <Card><Empty emoji="🧰" title="No maintenance tasks yet">Add your own task, or pick from the common tasks below.</Empty></Card>
         )}
@@ -225,6 +313,7 @@ export default function Maintenance() {
             </Stack>
           </Card>
         ))}
+        {seasonCard}
         {suggestions}
         {(history.data?.length ?? 0) > 0 && (
           <Card>
@@ -233,14 +322,14 @@ export default function Maintenance() {
               {history.data!.map((l) => (
                 <Group key={l.id} justify="space-between" wrap="nowrap">
                   <Text size="sm" truncate>{l.taskName}</Text>
-                  <Text size="sm" c="dimmed" className="nowrap">{fullDate(l.date)}{l.cost != null && ` · ${l.cost}`}</Text>
+                  <Text size="sm" c="dimmed" className="nowrap">{fullDate(l.date)}{l.cost != null && ` · ${settings.currency}${l.cost}`}</Text>
                 </Group>
               ))}
             </Stack>
           </Card>
         )}
-      </Stack>
-      {editing && <TaskEditor key={editing.id || "new"} task={editing} appliances={appliances.data ?? []} onClose={(c) => { setEditing(null); if (c) reload(); }} />}
+      </Stack>}
+      {editing && <TaskEditor key={editing.id || "new"} task={editing} appliances={appliances.data ?? []} providers={providers.data ?? []} onClose={(c) => { setEditing(null); if (c) reload(); }} />}
       {finishing && <DoneDialog task={finishing} onClose={(c) => { setFinishing(null); if (c) reload(); }} />}
     </>
   );

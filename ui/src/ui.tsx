@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { Avatar as MAvatar, Button, Center, Group, Loader, Modal, Paper, Stack, Text, Title, Tooltip, UnstyledButton } from "@mantine/core";
+import { Avatar as MAvatar, Button, Center, Group, Loader, Modal, Paper, PasswordInput, PinInput, Stack, Text, Title, Tooltip, UnstyledButton } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useMediaQuery } from "@mantine/hooks";
 import type { Bootstrap, Member, Settings } from "./types";
-import { call } from "./api";
+import { PasswordNeeded, call, serverUrl, setServerPassword, setSessionPin, sessionPin } from "./api";
 
 // ---------------- routing (hash based, works in Tauri and the browser) ----------------
 
@@ -58,13 +58,17 @@ export function toast(msg: string, error = false) {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [boot, setBoot] = useState<Bootstrap | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [needsPassword, setNeedsPassword] = useState(false);
+  const [password, setPassword] = useState("");
   const [memberId, setMemberIdState] = useState<string>(() => localStorage.getItem("hgg.member") ?? "");
 
   const refresh = useCallback(async () => {
     try {
       setBoot(await call<Bootstrap>("app.bootstrap"));
       setErr(null);
+      setNeedsPassword(false);
     } catch (e) {
+      setNeedsPassword(e instanceof PasswordNeeded);
       setErr((e as Error).message);
     }
   }, []);
@@ -72,6 +76,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     refresh();
     // Phones: schedule the next week of reminders with the system.
     import("./notify").then((m) => m.rescheduleSoon());
+    // Sync mode: exchange changes with the household server.
+    import("./sync").then((m) => m.startSync());
+    window.addEventListener("hgg:synced", refresh);
+    return () => window.removeEventListener("hgg:synced", refresh);
   }, [refresh]);
 
   const setMemberId = (id: string) => {
@@ -79,6 +87,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setMemberIdState(id);
   };
 
+  if (needsPassword && !boot) {
+    const submit = () => { setServerPassword(password, serverUrl()); refresh(); };
+    return (
+      <Center h="100vh" p="md">
+        <Paper withBorder shadow="md" radius="xl" p="xl" maw={420} w="100%" ta="center">
+          <Text fz={44}>🔐</Text>
+          <Title order={3} mt="sm">This household needs its password</Title>
+          <Text c="dimmed" mt="xs">The person who runs the household server chose the password.</Text>
+          <PasswordInput mt="lg" size="md" placeholder="Password" value={password} onChange={(e) => setPassword(e.currentTarget.value)} onKeyDown={(e) => e.key === "Enter" && submit()} data-autofocus />
+          <Group justify="center" mt="lg">
+            <Button disabled={!password} onClick={submit}>Open</Button>
+            {serverUrl() && <Button variant="default" onClick={() => { localStorage.removeItem("hgg.serverUrl"); refresh(); }}>Use this device</Button>}
+          </Group>
+        </Paper>
+      </Center>
+    );
+  }
   if (err && !boot) {
     return (
       <Center h="100vh" p="md">
@@ -127,6 +152,9 @@ export function useData<T>(cmd: string, args: Record<string, unknown> = {}, deps
   }, [cmd, key, ...deps]);
   useEffect(() => {
     load();
+    // Read again when changes arrive from the household server.
+    window.addEventListener("hgg:synced", load);
+    return () => window.removeEventListener("hgg:synced", load);
   }, [load]);
   return { data, error, reload: load, setData };
 }
@@ -262,6 +290,60 @@ export function ConfirmHost() {
       </Group>
     </Modal>
   );
+}
+
+// ---------------- parent PIN ----------------
+
+let pushPin: ((resolve: (ok: boolean) => void) => void) | null = null;
+
+/** True when no PIN is set, or an adult has entered it since the app opened. */
+export const adultUnlocked = (hasPin: boolean | undefined) => !hasPin || !!sessionPin();
+
+/** Ask for the parent PIN when the household has one. Resolves to true when adult actions may go on. */
+export function unlockAdult(hasPin: boolean | undefined): Promise<boolean> {
+  if (adultUnlocked(hasPin)) return Promise.resolve(true);
+  return new Promise((resolve) => (pushPin ? pushPin(resolve) : resolve(false)));
+}
+
+export function PinHost() {
+  const [req, setReq] = useState<{ resolve: (ok: boolean) => void } | null>(null);
+  const [value, setValue] = useState("");
+  const [wrong, setWrong] = useState(false);
+  useEffect(() => {
+    pushPin = (resolve) => { setValue(""); setWrong(false); setReq({ resolve }); };
+    return () => { pushPin = null; };
+  }, []);
+  const done = (ok: boolean) => { req?.resolve(ok); setReq(null); };
+  const check = async (pin: string) => {
+    const r = await call<{ ok: boolean }>("rewards.checkPin", { pin }).catch(() => ({ ok: false }));
+    if (!r.ok) { setWrong(true); setValue(""); return; }
+    setSessionPin(pin);
+    window.dispatchEvent(new Event("hgg:pin"));
+    done(true);
+  };
+  return (
+    <Modal opened={!!req} onClose={() => done(false)} centered zIndex={2100} size="sm" title={<Text fw={800} fz="lg">Parent PIN</Text>}>
+      <Stack align="center">
+        <Text c="dimmed" ta="center">Enter the PIN to approve chores and change the rules.</Text>
+        <PinInput length={4} type="number" mask size="lg" value={value} error={wrong} autoFocus
+          onChange={(v) => { setWrong(false); setValue(v); }} onComplete={check} />
+        {wrong && <Text c="red" size="sm">That PIN is not right.</Text>}
+        <Text size="xs" c="dimmed">A longer PIN? Type it all, then press Enter.</Text>
+        <PasswordInput w="100%" placeholder="PIN with more than 4 digits" inputMode="numeric" onKeyDown={(e) => e.key === "Enter" && check(e.currentTarget.value)} />
+      </Stack>
+    </Modal>
+  );
+}
+
+/** Re-render when an adult enters the PIN. */
+export function usePinUnlocked(hasPin: boolean | undefined) {
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const on = () => bump((n) => n + 1);
+    window.addEventListener("hgg:pin", on);
+    return () => window.removeEventListener("hgg:pin", on);
+  }, []);
+  return adultUnlocked(hasPin);
 }
 
 /** A transparent strip across the top of the desktop window that lets people drag it. */

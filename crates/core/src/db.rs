@@ -6,7 +6,7 @@
 use anyhow::Result;
 use rusqlite::Connection;
 
-pub const SCHEMA_VERSION: i64 = 3;
+pub const SCHEMA_VERSION: i64 = 4;
 
 const SCHEMA_V1: &str = r#"
 CREATE TABLE IF NOT EXISTS settings (
@@ -254,6 +254,114 @@ CREATE TABLE IF NOT EXISTS points (
 CREATE INDEX IF NOT EXISTS idx_points_member_date ON points(member_id, date);
 "#;
 
+/// Service providers, household papers, utility bills, the pantry and the change log for sync.
+const SCHEMA_V4: &str = r#"
+CREATE TABLE IF NOT EXISTS providers (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    trade TEXT NOT NULL DEFAULT '',
+    phone TEXT NOT NULL DEFAULT '',
+    email TEXT NOT NULL DEFAULT '',
+    website TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL
+);
+
+-- Insurance policies, inspection reports, paint colours and other papers. A file is optional.
+CREATE TABLE IF NOT EXISTS papers (
+    id TEXT PRIMARY KEY,
+    category TEXT NOT NULL DEFAULT 'Other',
+    name TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    expires_on TEXT,
+    file_name TEXT NOT NULL DEFAULT '',
+    mime TEXT NOT NULL DEFAULT '',
+    size INTEGER NOT NULL DEFAULT 0,
+    data TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+-- One meter reading or one bill. `reading` is the number on the meter; `usage` is the amount used.
+CREATE TABLE IF NOT EXISTS utility_entries (
+    id TEXT PRIMARY KEY,
+    utility TEXT NOT NULL DEFAULT 'electricity',
+    date TEXT NOT NULL,
+    reading REAL,
+    usage REAL,
+    cost REAL,
+    notes TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_utility_entries ON utility_entries(utility, date);
+
+CREATE TABLE IF NOT EXISTS pantry_items (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    qty TEXT NOT NULL DEFAULT '',
+    category TEXT NOT NULL DEFAULT 'Other',
+    updated_at TEXT NOT NULL
+);
+
+-- The newest change to each row, in order. Devices use it to exchange changes.
+CREATE TABLE IF NOT EXISTS sync_log (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    tbl TEXT NOT NULL,
+    id TEXT NOT NULL,
+    op TEXT NOT NULL,
+    at TEXT NOT NULL,
+    UNIQUE(tbl, id)
+);
+"#;
+
+/// Columns added to existing tables in version 4.
+const COLUMNS_V4: &[(&str, &str, &str)] = &[
+    ("appliances", "provider_id", "TEXT"),
+    ("appliances", "replace_cost", "REAL"),
+    ("maintenance_tasks", "provider_id", "TEXT"),
+    ("chores", "audience", "TEXT NOT NULL DEFAULT 'children'"),
+    ("chores", "rotate", "INTEGER NOT NULL DEFAULT 0"),
+    ("chores", "needs_photo", "INTEGER NOT NULL DEFAULT 0"),
+    ("points", "photo", "TEXT"),
+];
+
+/// Tables that devices exchange. Settings stay on each device, and built-in exercises come with the app.
+pub const SYNC_TABLES: &[&str] = &[
+    "members", "recipes", "meal_plan", "shopping_items", "food_log", "body_metrics", "workouts", "schedule", "workout_logs",
+    "appliances", "documents", "providers", "maintenance_tasks", "maintenance_log", "chores", "rewards", "points",
+    "papers", "utility_entries", "pantry_items",
+];
+
+fn add_column(conn: &Connection, table: &str, column: &str, decl: &str) -> Result<()> {
+    let has: bool = conn.prepare(&format!("SELECT 1 FROM pragma_table_info('{table}') WHERE name = ?1"))?.exists([column])?;
+    if !has {
+        conn.execute_batch(&format!("ALTER TABLE {table} ADD COLUMN {column} {decl};"))?;
+    }
+    Ok(())
+}
+
+/// Triggers that write every insert, update and delete into `sync_log`.
+fn sync_triggers(conn: &Connection) -> Result<()> {
+    for t in SYNC_TABLES {
+        // Built-in workouts are rewritten each time the app starts, so they stay out of the log.
+        let when = if *t == "workouts" { "WHEN NEW.builtin = 0" } else { "" };
+        // Delete then insert: a trigger takes the conflict rule of the statement that fired it,
+        // so "INSERT OR REPLACE" is not reliable here.
+        let log = |id: &str, op: &str, at: &str| {
+            format!("DELETE FROM sync_log WHERE tbl = '{t}' AND id = {id}; INSERT INTO sync_log(tbl, id, op, at) VALUES('{t}', {id}, '{op}', {at});")
+        };
+        conn.execute_batch(&format!(
+            "CREATE TRIGGER IF NOT EXISTS sync_{t}_i AFTER INSERT ON {t} {when} BEGIN {} END;
+             CREATE TRIGGER IF NOT EXISTS sync_{t}_u AFTER UPDATE ON {t} {when} BEGIN {} END;
+             CREATE TRIGGER IF NOT EXISTS sync_{t}_d AFTER DELETE ON {t} BEGIN {} END;",
+            log("NEW.id", "U", "NEW.updated_at"),
+            log("NEW.id", "U", "NEW.updated_at"),
+            log("OLD.id", "D", "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"),
+        ))?;
+    }
+    Ok(())
+}
+
 /// Tables in dependency order. Used by export and import.
 pub const TABLES: &[&str] = &[
     "settings",
@@ -267,6 +375,7 @@ pub const TABLES: &[&str] = &[
     "workouts",
     "schedule",
     "workout_logs",
+    "providers",
     "appliances",
     "documents",
     "maintenance_tasks",
@@ -274,6 +383,9 @@ pub const TABLES: &[&str] = &[
     "chores",
     "rewards",
     "points",
+    "papers",
+    "utility_entries",
+    "pantry_items",
 ];
 
 pub fn open(path: &std::path::Path) -> Result<Connection> {
@@ -314,6 +426,18 @@ fn migrate(conn: &Connection) -> Result<()> {
     }
     if version < 3 {
         conn.execute_batch(SCHEMA_V3)?;
+    }
+    if version < 4 {
+        conn.execute_batch(SCHEMA_V4)?;
+        for (table, column, decl) in COLUMNS_V4 {
+            add_column(conn, table, column, decl)?;
+        }
+        // Rows that existed before the log did.
+        for t in SYNC_TABLES {
+            let skip = if *t == "workouts" { "WHERE builtin = 0" } else { "" };
+            conn.execute_batch(&format!("INSERT OR IGNORE INTO sync_log(tbl, id, op, at) SELECT '{t}', id, 'U', updated_at FROM {t} {skip};"))?;
+        }
+        sync_triggers(conn)?;
     }
     if version < SCHEMA_VERSION {
         conn.execute_batch(&format!("PRAGMA user_version = {SCHEMA_VERSION}"))?;

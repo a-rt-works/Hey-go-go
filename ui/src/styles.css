@@ -117,3 +117,11 @@ a { color: inherit; text-decoration: none; }
 }
 .hgg-recipe-img.noimg { background: radial-gradient(120% 160% at 0% 0%, var(--mantine-color-orange-light) 0%, var(--mantine-color-default-hover) 70%); }
 .nowrap { white-space: nowrap; }
+
+/* Printing: only the page content, such as the home inventory report. */
+@media print {
+  .mantine-AppShell-navbar, .mantine-AppShell-footer, .no-print, .hgg-drag { display: none !important; }
+  .mantine-AppShell-main { padding: 0 !important; }
+  body { background: #fff !important; }
+  .mantine-Card-root { box-shadow: none !important; border: 1px solid #ddd; break-inside: avoid; }
+}

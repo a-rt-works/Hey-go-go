@@ -1630,6 +1630,7 @@ name = "hgg-core"
 version = "0.2.0"
 dependencies = [
  "anyhow",
+ "base64 0.22.1",
  "chrono",
  "once_cell",
  "regex",

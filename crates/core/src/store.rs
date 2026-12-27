@@ -29,6 +29,8 @@ pub fn get_settings(c: &Connection) -> Result<Settings> {
         claude_code_path: get("claude_code_path"),
         convert_import_units: get("convert_import_units") != "false",
         notifications: map.get("notifications").and_then(|v| serde_json::from_str(v).ok()).unwrap_or_default(),
+        energy: map.get("energy").and_then(|v| serde_json::from_str(v).ok()).unwrap_or_default(),
+        currency: if get("currency").is_empty() { "$".into() } else { get("currency") },
         rewards: map.get("rewards").and_then(|v| serde_json::from_str(v).ok()).unwrap_or_default(),
         owned_bells: from_json(&map.get("owned_bells").cloned().unwrap_or_else(|| "[8,12,16,24]".into())),
         week_starts_monday: get("week_starts_monday") != "false",
@@ -46,6 +48,8 @@ pub fn save_settings(c: &Connection, s: &Settings) -> Result<()> {
         ("convert_import_units", s.convert_import_units.to_string()),
         ("notifications", to_json(&s.notifications)),
         ("rewards", to_json(&s.rewards)),
+        ("energy", to_json(&s.energy)),
+        ("currency", s.currency.trim().to_string()),
         ("owned_bells", to_json(&s.owned_bells)),
         ("week_starts_monday", s.week_starts_monday.to_string()),
     ];
@@ -331,7 +335,12 @@ pub fn generate_shopping(c: &Connection, start: &str, end: &str) -> Result<Vec<S
         .collect();
     c.execute("DELETE FROM shopping_items WHERE source = 'plan'", [])?;
 
+    let pantry = crate::extras::pantry_names(c)?;
     for ((_, unit), (name, qty, has_qty)) in agg {
+        // The household already has this.
+        if pantry.contains(&crate::extras::pantry_key(&name)) {
+            continue;
+        }
         let qty_text = if has_qty {
             let q = ingredients::format_qty(qty);
             if unit.is_empty() { q } else { format!("{q} {unit}") }

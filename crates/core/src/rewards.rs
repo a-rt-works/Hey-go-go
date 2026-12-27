@@ -5,10 +5,11 @@
 
 use crate::db::{from_json, new_id, now, to_json};
 use crate::fitness::REST_DAY;
-use crate::models::WorkoutLog;
+use crate::models::{Member, WorkoutLog};
+use std::collections::BTreeMap;
 use crate::{dates, store};
 use anyhow::{anyhow, bail, Result};
-use chrono::Duration;
+use chrono::{Duration, NaiveDate};
 use rusqlite::{params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 
@@ -19,11 +20,24 @@ pub struct RewardSettings {
     pub approval: bool,
     /// Points a child earns for each finished workout. 0 turns this off.
     pub workout_points: i64,
+    /// Allowance: what one point is worth in money. 0 turns the allowance off.
+    pub point_value: f64,
+    /// The parent PIN. Empty means no PIN. The app never sends it to the screen.
+    pub pin: String,
+    /// One savings goal for each member id.
+    pub goals: BTreeMap<String, Goal>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Goal {
+    pub name: String,
+    pub points: i64,
 }
 
 impl Default for RewardSettings {
     fn default() -> Self {
-        Self { approval: true, workout_points: 10 }
+        Self { approval: true, workout_points: 10, point_value: 0.0, pin: String::new(), goals: BTreeMap::new() }
     }
 }
 
@@ -36,8 +50,16 @@ pub struct Chore {
     pub points: i64,
     /// daily | weekly | anytime
     pub frequency: String,
-    /// Who can do it. Empty means every child.
+    /// Who can do it. Empty means everyone in `audience`.
     pub member_ids: Vec<String>,
+    /// children | adults | everyone. Used when `member_ids` is empty.
+    pub audience: String,
+    /// The chore moves to the next person each week.
+    pub rotate: bool,
+    /// A child must add a photo as proof.
+    pub needs_photo: bool,
+    /// For a chore that rotates: whose turn it is. Worked out, not stored.
+    pub current_member_id: Option<String>,
     pub active: bool,
     pub sort_order: i64,
     pub updated_at: String,
@@ -60,7 +82,7 @@ pub struct PointEntry {
     pub id: String,
     pub member_id: String,
     pub date: String,
-    /// chore | reward | bonus | workout
+    /// chore | reward | bonus | workout | payout
     pub kind: String,
     /// The chore, reward or workout log this row came from.
     pub ref_id: Option<String>,
@@ -69,6 +91,10 @@ pub struct PointEntry {
     pub points: i64,
     /// approved | pending
     pub status: String,
+    /// A photo as proof waits for the adult. `photo` itself comes from `get_photo`.
+    pub has_photo: bool,
+    #[serde(skip_serializing)]
+    pub photo: Option<String>,
     pub updated_at: String,
 }
 
@@ -82,6 +108,10 @@ pub struct MemberPoints {
     pub pending: i64,
     pub earned_week: i64,
     pub earned_total: i64,
+    /// Days in a row with at least one chore done.
+    pub streak: i64,
+    pub chores_done: i64,
+    pub workouts_done: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -91,6 +121,8 @@ pub struct Board {
     pub week_start: String,
     pub members: Vec<MemberPoints>,
     pub chores: Vec<Chore>,
+    /// For each member id, the active chores that are theirs this week.
+    pub assignments: BTreeMap<String, Vec<String>>,
     /// Chore rows from the week of `date`. They show which chores are done.
     pub done: Vec<PointEntry>,
     pub pending: Vec<PointEntry>,
@@ -113,6 +145,10 @@ fn chore_row(r: &Row) -> rusqlite::Result<Chore> {
         points: r.get("points")?,
         frequency: r.get("frequency")?,
         member_ids: from_json(&r.get::<_, String>("member_ids")?),
+        audience: r.get("audience")?,
+        rotate: r.get("rotate")?,
+        needs_photo: r.get("needs_photo")?,
+        current_member_id: None,
         active: r.get("active")?,
         sort_order: r.get("sort_order")?,
         updated_at: r.get("updated_at")?,
@@ -145,11 +181,16 @@ pub fn save_chore(c: &Connection, mut ch: Chore) -> Result<Chore> {
     if !["daily", "weekly", "anytime"].contains(&ch.frequency.as_str()) {
         ch.frequency = "daily".into();
     }
+    if !["children", "adults", "everyone"].contains(&ch.audience.as_str()) {
+        ch.audience = "children".into();
+    }
     c.execute(
-        "INSERT INTO chores(id, name, emoji, points, frequency, member_ids, active, sort_order, updated_at) VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+        "INSERT INTO chores(id, name, emoji, points, frequency, member_ids, active, sort_order, updated_at, audience, rotate, needs_photo)
+         VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
          ON CONFLICT(id) DO UPDATE SET name=excluded.name, emoji=excluded.emoji, points=excluded.points, frequency=excluded.frequency,
-           member_ids=excluded.member_ids, active=excluded.active, sort_order=excluded.sort_order, updated_at=excluded.updated_at",
-        params![ch.id, ch.name.trim(), ch.emoji, ch.points, ch.frequency, to_json(&ch.member_ids), ch.active, ch.sort_order, ch.updated_at],
+           member_ids=excluded.member_ids, active=excluded.active, sort_order=excluded.sort_order, updated_at=excluded.updated_at,
+           audience=excluded.audience, rotate=excluded.rotate, needs_photo=excluded.needs_photo",
+        params![ch.id, ch.name.trim(), ch.emoji, ch.points, ch.frequency, to_json(&ch.member_ids), ch.active, ch.sort_order, ch.updated_at, ch.audience, ch.rotate, ch.needs_photo],
     )?;
     Ok(ch)
 }
@@ -158,6 +199,43 @@ pub fn save_chore(c: &Connection, mut ch: Chore) -> Result<Chore> {
 pub fn delete_chore(c: &Connection, id: &str) -> Result<()> {
     c.execute("DELETE FROM chores WHERE id = ?1", [id])?;
     Ok(())
+}
+
+/// The people a chore is for.
+pub fn pool<'a>(ch: &Chore, members: &'a [Member]) -> Vec<&'a Member> {
+    members
+        .iter()
+        .filter(|m| {
+            if !ch.member_ids.is_empty() {
+                return ch.member_ids.contains(&m.id);
+            }
+            match ch.audience.as_str() {
+                "everyone" => true,
+                "adults" => m.kind == "adult",
+                _ => m.kind == "child",
+            }
+        })
+        .collect()
+}
+
+/// Whose turn a rotating chore is in the week of `day`. The turn moves each Monday.
+pub fn turn(ch: &Chore, members: &[Member], day: NaiveDate) -> Option<String> {
+    let pool = pool(ch, members);
+    if !ch.rotate || pool.is_empty() {
+        return None;
+    }
+    let first_monday = NaiveDate::from_ymd_opt(1970, 1, 5)?;
+    let week = (dates::week_start(day) - first_monday).num_days() / 7;
+    let n = pool.len() as i64;
+    Some(pool[(week + ch.sort_order).rem_euclid(n) as usize].id.clone())
+}
+
+/// Whether `member_id` does this chore in the week of `day`.
+pub fn is_for(ch: &Chore, members: &[Member], member_id: &str, day: NaiveDate) -> bool {
+    match turn(ch, members, day) {
+        Some(id) => id == member_id,
+        None => pool(ch, members).iter().any(|m| m.id == member_id),
+    }
 }
 
 // ---------------- rewards ----------------
@@ -211,6 +289,8 @@ fn point_row(r: &Row) -> rusqlite::Result<PointEntry> {
         description: r.get("description")?,
         points: r.get("points")?,
         status: r.get("status")?,
+        has_photo: !matches!(r.get_ref("photo")?, rusqlite::types::ValueRef::Null),
+        photo: None,
         updated_at: r.get("updated_at")?,
     })
 }
@@ -219,9 +299,10 @@ fn insert_point(c: &Connection, mut p: PointEntry) -> Result<PointEntry> {
     ensure_id(&mut p.id);
     p.updated_at = now();
     c.execute(
-        "INSERT INTO points(id, member_id, date, kind, ref_id, description, points, status, updated_at) VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-        params![p.id, p.member_id, p.date, p.kind, p.ref_id, p.description, p.points, p.status, p.updated_at],
+        "INSERT INTO points(id, member_id, date, kind, ref_id, description, points, status, updated_at, photo) VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+        params![p.id, p.member_id, p.date, p.kind, p.ref_id, p.description, p.points, p.status, p.updated_at, p.photo],
     )?;
+    p.has_photo = p.photo.take().is_some();
     Ok(p)
 }
 
@@ -238,14 +319,29 @@ pub fn list_points(c: &Connection, member_id: Option<&str>, limit: i64) -> Resul
 }
 
 /// Tick off a chore for a member. `by_adult` says whether an adult is using the app.
-pub fn complete_chore(c: &Connection, chore_id: &str, member_id: &str, date: &str, by_adult: bool) -> Result<PointEntry> {
+pub fn complete_chore(c: &Connection, chore_id: &str, member_id: &str, date: &str, by_adult: bool, photo: Option<String>) -> Result<PointEntry> {
     let chore = get_chore(c, chore_id)?;
-    let member = store::get_member(c, member_id)?;
+    store::get_member(c, member_id)?;
     let day = dates::parse(date)?;
-    // A chore with no names is for every child.
-    let allowed = if chore.member_ids.is_empty() { member.kind == "child" } else { chore.member_ids.iter().any(|m| m == member_id) };
-    if !allowed {
-        bail!("{} is not for this person", chore.name);
+    let members = store::list_members(c)?;
+    if !is_for(&chore, &members, member_id, day) {
+        bail!("{} is not for this person{}", chore.name, if chore.rotate { " this week" } else { "" });
+    }
+    let approval = store::get_settings(c)?.rewards.approval;
+    let pending = approval && !by_adult;
+    // The photo is proof for the adult, so it is only kept while the chore waits.
+    let photo = match photo.filter(|p| !p.is_empty()) {
+        Some(p) if pending => {
+            let (_, data) = crate::home::clean_base64("image/jpeg", &p)?;
+            if crate::home::base64_len(&data) > 3 * 1024 * 1024 {
+                bail!("This photo is too large");
+            }
+            Some(data)
+        }
+        _ => None,
+    };
+    if chore.needs_photo && pending && photo.is_none() {
+        bail!("Add a photo to show that {} is done", chore.name);
     }
     let (from, to) = match chore.frequency.as_str() {
         "daily" => (day, day),
@@ -258,7 +354,6 @@ pub fn complete_chore(c: &Connection, chore_id: &str, member_id: &str, date: &st
     if already {
         bail!("{} is already done {}", chore.name, if chore.frequency == "weekly" { "this week" } else { "today" });
     }
-    let approval = store::get_settings(c)?.rewards.approval;
     insert_point(
         c,
         PointEntry {
@@ -268,7 +363,8 @@ pub fn complete_chore(c: &Connection, chore_id: &str, member_id: &str, date: &st
             ref_id: Some(chore.id),
             description: format!("{} {}", chore.emoji, chore.name).trim().to_string(),
             points: chore.points,
-            status: if approval && !by_adult { "pending" } else { "approved" }.into(),
+            status: if pending { "pending" } else { "approved" }.into(),
+            photo,
             ..Default::default()
         },
     )
@@ -276,11 +372,74 @@ pub fn complete_chore(c: &Connection, chore_id: &str, member_id: &str, date: &st
 
 /// An adult approves points that were waiting.
 pub fn approve(c: &Connection, id: &str) -> Result<()> {
-    let n = c.execute("UPDATE points SET status = 'approved', updated_at = ?1 WHERE id = ?2", params![now(), id])?;
+    // The photo has done its job, so it is removed.
+    let n = c.execute("UPDATE points SET status = 'approved', photo = NULL, updated_at = ?1 WHERE id = ?2", params![now(), id])?;
     if n == 0 {
         bail!("Entry not found");
     }
     Ok(())
+}
+
+/// The proof photo of a waiting chore, as base64.
+pub fn get_photo(c: &Connection, id: &str) -> Result<String> {
+    c.query_row("SELECT photo FROM points WHERE id = ?1", [id], |r| r.get::<_, Option<String>>(0))
+        .optional()?
+        .flatten()
+        .ok_or_else(|| anyhow!("This entry has no photo"))
+}
+
+/// Whether a row still waits for an adult. Missing rows count as waiting.
+pub fn is_pending(c: &Connection, id: &str) -> Result<bool> {
+    let status: Option<String> = c.query_row("SELECT status FROM points WHERE id = ?1", [id], |r| r.get(0)).optional()?;
+    Ok(status.as_deref() != Some("approved"))
+}
+
+/// Pay out allowance: turn points into money at the household's rate.
+pub fn payout(c: &Connection, member_id: &str, points: i64) -> Result<PointEntry> {
+    let m = store::get_member(c, member_id)?;
+    let s = store::get_settings(c)?;
+    if s.rewards.point_value <= 0.0 {
+        bail!("Set what one point is worth first");
+    }
+    if points <= 0 {
+        bail!("Enter a number of points");
+    }
+    let have = balance(c, member_id)?;
+    if have < points {
+        bail!("{} has {} points", m.name, have);
+    }
+    insert_point(
+        c,
+        PointEntry {
+            member_id: member_id.into(),
+            date: dates::fmt(dates::today()),
+            kind: "payout".into(),
+            description: format!("💰 Allowance paid: {}{:.2}", s.currency, points as f64 * s.rewards.point_value),
+            points: -points,
+            status: "approved".into(),
+            ..Default::default()
+        },
+    )
+}
+
+/// Days in a row with at least one chore, counted back from `day`. Today may still be open.
+fn streak(c: &Connection, member_id: &str, day: NaiveDate) -> Result<i64> {
+    let mut stmt = c.prepare("SELECT DISTINCT date FROM points WHERE member_id = ?1 AND kind = 'chore' AND date <= ?2 ORDER BY date DESC LIMIT 400")?;
+    let days: Vec<String> = stmt.query_map(params![member_id, dates::fmt(day)], |r| r.get(0))?.collect::<Result<_, _>>()?;
+    let mut expect = day;
+    let mut n = 0;
+    for (i, d) in days.iter().enumerate() {
+        let Ok(d) = dates::parse(d) else { break };
+        if i == 0 && d == day - Duration::days(1) {
+            expect = d;
+        }
+        if d != expect {
+            break;
+        }
+        n += 1;
+        expect -= Duration::days(1);
+    }
+    Ok(n)
 }
 
 /// Remove a row: undo a chore, turn down a pending chore, or give back a reward.
@@ -381,13 +540,24 @@ pub fn board(c: &Connection, date: &str) -> Result<Board> {
     let day = dates::parse(date)?;
     let monday = dates::week_start(day);
     let (d, w0, w1) = (dates::fmt(day), dates::fmt(monday), dates::fmt(monday + Duration::days(6)));
-    let chores = list_chores(c)?;
+    let mut chores = list_chores(c)?;
+    let people = store::list_members(c)?;
+    let mut assignments: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for ch in chores.iter_mut() {
+        ch.current_member_id = turn(ch, &people, day);
+        if !ch.active {
+            continue;
+        }
+        for m in people.iter().filter(|m| is_for(ch, &people, &m.id, day)) {
+            assignments.entry(m.id.clone()).or_default().push(ch.id.clone());
+        }
+    }
 
     // Children, plus anyone who has a chore or points of their own.
     let mut members = vec![];
-    for m in store::list_members(c)? {
+    for m in people.iter().cloned() {
         let has_rows: bool = c.prepare("SELECT 1 FROM points WHERE member_id = ?1")?.exists([&m.id])?;
-        if m.kind != "child" && !has_rows && !chores.iter().any(|ch| ch.member_ids.contains(&m.id)) {
+        if m.kind != "child" && !has_rows && !assignments.contains_key(&m.id) {
             continue;
         }
         let sum = |sql: &str, p: &[&dyn rusqlite::ToSql]| -> Result<i64> { Ok(c.query_row(sql, p, |r| r.get(0))?) };
@@ -399,6 +569,9 @@ pub fn board(c: &Connection, date: &str) -> Result<Board> {
                 &[&m.id, &w0, &w1],
             )?,
             earned_total: sum("SELECT COALESCE(SUM(points), 0) FROM points WHERE member_id = ?1 AND status = 'approved' AND points > 0", &[&m.id])?,
+            streak: streak(c, &m.id, day)?,
+            chores_done: sum("SELECT COUNT(*) FROM points WHERE member_id = ?1 AND kind = 'chore' AND status = 'approved'", &[&m.id])?,
+            workouts_done: sum("SELECT COUNT(*) FROM points WHERE member_id = ?1 AND kind = 'workout'", &[&m.id])?,
             member_id: m.id,
         });
     }
@@ -407,5 +580,5 @@ pub fn board(c: &Connection, date: &str) -> Result<Board> {
     let done = stmt.query_map([&w0, &w1], point_row)?.collect::<Result<_, _>>()?;
     let mut stmt = c.prepare("SELECT * FROM points WHERE status = 'pending' ORDER BY date, updated_at")?;
     let pending = stmt.query_map([], point_row)?.collect::<Result<_, _>>()?;
-    Ok(Board { date: d, week_start: w0, members, chores, done, pending, rewards: list_rewards(c)? })
+    Ok(Board { date: d, week_start: w0, members, chores, assignments, done, pending, rewards: list_rewards(c)? })
 }

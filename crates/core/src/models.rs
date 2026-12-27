@@ -47,6 +47,9 @@ pub struct Settings {
     pub convert_import_units: bool,
     pub notifications: crate::reminders::NotificationSettings,
     pub rewards: crate::rewards::RewardSettings,
+    pub energy: crate::extras::EnergySettings,
+    /// The money sign the household uses, such as "$" or "£".
+    pub currency: String,
     /// Kettlebells the household owns, in kg.
     pub owned_bells: Vec<f64>,
     pub week_starts_monday: bool,

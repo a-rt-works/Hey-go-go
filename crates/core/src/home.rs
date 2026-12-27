@@ -44,6 +44,10 @@ pub struct Appliance {
     pub vendor: String,
     pub warranty_until: Option<String>,
     pub notes: String,
+    /// The shop, installer or repair person for this appliance.
+    pub provider_id: Option<String>,
+    /// What a replacement is likely to cost, when the household knows.
+    pub replace_cost: Option<f64>,
     /// Receipts, warranties and manuals, without the file contents.
     pub documents: Vec<Document>,
     pub updated_at: String,
@@ -81,6 +85,8 @@ fn appliance_row(r: &Row) -> rusqlite::Result<Appliance> {
         vendor: r.get("vendor")?,
         warranty_until: r.get("warranty_until")?,
         notes: r.get("notes")?,
+        provider_id: r.get("provider_id")?,
+        replace_cost: r.get("replace_cost")?,
         documents: vec![],
         updated_at: r.get("updated_at")?,
     })
@@ -140,12 +146,14 @@ pub fn save_appliance(c: &Connection, mut a: Appliance) -> Result<Appliance> {
         a.fuel = "electric".into();
     }
     c.execute(
-        "INSERT INTO appliances(id, name, category, brand, model, serial, location, fuel, purchase_date, price, vendor, warranty_until, notes, updated_at)
-         VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+        "INSERT INTO appliances(id, name, category, brand, model, serial, location, fuel, purchase_date, price, vendor, warranty_until, notes, updated_at, provider_id, replace_cost)
+         VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
          ON CONFLICT(id) DO UPDATE SET name=excluded.name, category=excluded.category, brand=excluded.brand, model=excluded.model,
            serial=excluded.serial, location=excluded.location, fuel=excluded.fuel, purchase_date=excluded.purchase_date, price=excluded.price,
-           vendor=excluded.vendor, warranty_until=excluded.warranty_until, notes=excluded.notes, updated_at=excluded.updated_at",
-        params![a.id, a.name.trim(), a.category, a.brand, a.model, a.serial, a.location, a.fuel, a.purchase_date, a.price, a.vendor, a.warranty_until, a.notes, a.updated_at],
+           vendor=excluded.vendor, warranty_until=excluded.warranty_until, notes=excluded.notes, updated_at=excluded.updated_at,
+           provider_id=excluded.provider_id, replace_cost=excluded.replace_cost",
+        params![a.id, a.name.trim(), a.category, a.brand, a.model, a.serial, a.location, a.fuel, a.purchase_date, a.price, a.vendor, a.warranty_until, a.notes, a.updated_at,
+            a.provider_id.clone().filter(|s| !s.is_empty()), a.replace_cost],
     )?;
     get_appliance(c, &a.id)
 }
@@ -158,28 +166,42 @@ pub fn delete_appliance(c: &Connection, id: &str) -> Result<()> {
 // ---------------- documents ----------------
 
 /// Bytes in a base64 text, without decoding it.
-fn base64_len(data: &str) -> i64 {
+pub fn base64_len(data: &str) -> i64 {
     let pad = data.bytes().rev().take_while(|b| *b == b'=').count();
     (data.len() / 4 * 3).saturating_sub(pad) as i64
 }
 
-/// Store a new file. The result leaves out the file contents.
-pub fn save_document(c: &Connection, mut d: Document) -> Result<Document> {
-    // Accept a full "data:image/png;base64,…" address as well as plain base64.
-    if let Some(rest) = d.data.strip_prefix("data:") {
+/// Check a file sent as base64. Accepts a full "data:image/png;base64,…" address too.
+/// Returns the file type and the plain base64.
+pub fn clean_base64(mime: &str, data: &str) -> Result<(String, String)> {
+    let (mut mime, mut data) = (mime.to_string(), data.to_string());
+    if let Some(rest) = data.strip_prefix("data:") {
         if let Some((head, body)) = rest.split_once(',') {
-            if d.mime.is_empty() {
-                d.mime = head.split(';').next().unwrap_or_default().to_string();
+            if mime.is_empty() {
+                mime = head.split(';').next().unwrap_or_default().to_string();
             }
-            d.data = body.to_string();
+            data = body.to_string();
         }
     }
-    if d.data.is_empty() {
+    if data.is_empty() {
         bail!("The file is empty");
     }
-    if !d.data.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'=')) {
+    if !data.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'=')) {
         bail!("The file could not be read");
     }
+    Ok((mime, data))
+}
+
+pub fn decode_base64(data: &str) -> Result<Vec<u8>> {
+    use base64::Engine;
+    base64::engine::general_purpose::STANDARD.decode(data).map_err(|_| anyhow!("The file could not be read"))
+}
+
+/// Store a new file. The result leaves out the file contents.
+pub fn save_document(c: &Connection, mut d: Document) -> Result<Document> {
+    let (mime, data) = clean_base64(&d.mime, &d.data)?;
+    d.mime = mime;
+    d.data = data;
     d.size = base64_len(&d.data);
     if d.size > MAX_DOCUMENT_BYTES {
         bail!("This file is too large. The limit is {} MB.", MAX_DOCUMENT_BYTES / 1024 / 1024);
@@ -243,6 +265,8 @@ pub struct MaintenanceTask {
     pub member_id: Option<String>,
     pub appliance_id: Option<String>,
     pub appliance_name: Option<String>,
+    /// The person or company that does this work.
+    pub provider_id: Option<String>,
     pub updated_at: String,
 }
 
@@ -252,6 +276,7 @@ pub struct MaintenanceLog {
     pub id: String,
     pub task_id: String,
     pub task_name: Option<String>,
+    pub category: Option<String>,
     pub date: String,
     pub member_id: Option<String>,
     pub notes: String,
@@ -272,6 +297,7 @@ fn task_row(r: &Row) -> rusqlite::Result<MaintenanceTask> {
         member_id: r.get("member_id")?,
         appliance_id: r.get("appliance_id")?,
         appliance_name: r.get("appliance_name")?,
+        provider_id: r.get("provider_id")?,
         updated_at: r.get("updated_at")?,
     })
 }
@@ -327,12 +353,12 @@ pub fn save_task(c: &Connection, mut t: MaintenanceTask) -> Result<MaintenanceTa
     }
     let blank = |v: &Option<String>| v.clone().filter(|s| !s.is_empty());
     c.execute(
-        "INSERT INTO maintenance_tasks(id, name, category, notes, every_n, every_unit, next_due, last_done, member_id, appliance_id, updated_at)
-         VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+        "INSERT INTO maintenance_tasks(id, name, category, notes, every_n, every_unit, next_due, last_done, member_id, appliance_id, updated_at, provider_id)
+         VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
          ON CONFLICT(id) DO UPDATE SET name=excluded.name, category=excluded.category, notes=excluded.notes, every_n=excluded.every_n,
            every_unit=excluded.every_unit, next_due=excluded.next_due, last_done=excluded.last_done, member_id=excluded.member_id,
-           appliance_id=excluded.appliance_id, updated_at=excluded.updated_at",
-        params![t.id, t.name.trim(), t.category, t.notes, t.every_n, t.every_unit, t.next_due, t.last_done, blank(&t.member_id), blank(&t.appliance_id), t.updated_at],
+           appliance_id=excluded.appliance_id, updated_at=excluded.updated_at, provider_id=excluded.provider_id",
+        params![t.id, t.name.trim(), t.category, t.notes, t.every_n, t.every_unit, t.next_due, t.last_done, blank(&t.member_id), blank(&t.appliance_id), t.updated_at, blank(&t.provider_id)],
     )?;
     get_task(c, &t.id)
 }
@@ -381,7 +407,7 @@ pub fn undo_completion(c: &Connection, log_id: &str) -> Result<()> {
 /// Finished work, newest first. Pass a task id to see one task only.
 pub fn list_history(c: &Connection, task_id: Option<&str>, limit: i64) -> Result<Vec<MaintenanceLog>> {
     let mut stmt = c.prepare(
-        "SELECT l.*, t.name AS task_name FROM maintenance_log l JOIN maintenance_tasks t ON t.id = l.task_id
+        "SELECT l.*, t.name AS task_name, t.category AS category FROM maintenance_log l JOIN maintenance_tasks t ON t.id = l.task_id
          WHERE (?1 IS NULL OR l.task_id = ?1) ORDER BY l.date DESC, l.updated_at DESC LIMIT ?2",
     )?;
     let rows = stmt
@@ -390,6 +416,7 @@ pub fn list_history(c: &Connection, task_id: Option<&str>, limit: i64) -> Result
                 id: r.get("id")?,
                 task_id: r.get("task_id")?,
                 task_name: r.get("task_name")?,
+                category: r.get("category")?,
                 date: r.get("date")?,
                 member_id: r.get("member_id")?,
                 notes: r.get("notes")?,
@@ -399,4 +426,47 @@ pub fn list_history(c: &Connection, task_id: Option<&str>, limit: i64) -> Result
         })?
         .collect::<Result<_, _>>()?;
     Ok(rows)
+}
+
+// ---------------- receipts read by Claude ----------------
+
+pub const RECEIPT_SYSTEM: &str = "You read receipts, invoices and warranty cards for a home inventory app. \
+Copy what the document says; never guess. Leave a field empty, or null for numbers and dates, when the document does not show it. \
+If the document lists several products, describe the main appliance or the most expensive item. \
+Write dates as YYYY-MM-DD. Give the price of that item as a plain number, without a money sign.";
+
+pub fn receipt_schema() -> serde_json::Value {
+    let text = serde_json::json!({ "type": "string" });
+    let or_null = |t: &str| serde_json::json!({ "anyOf": [{ "type": t }, { "type": "null" }] });
+    serde_json::json!({
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["is_receipt", "name", "brand", "model", "serial", "vendor", "purchase_date", "price", "warranty_months"],
+        "properties": {
+            "is_receipt": { "type": "boolean", "description": "False if this is not a receipt, an invoice or a warranty document." },
+            "name": { "type": "string", "description": "Short everyday name of the product, such as 'Dishwasher'." },
+            "brand": text, "model": text, "serial": text,
+            "vendor": { "type": "string", "description": "The shop or company that sold it." },
+            "purchase_date": or_null("string"),
+            "price": or_null("number"),
+            "warranty_months": { "anyOf": [{ "type": "integer" }, { "type": "null" }], "description": "Length of the warranty in months, only when the document states it." }
+        }
+    })
+}
+
+/// Turn Claude's reading of a receipt into the fields of an appliance.
+pub fn receipt_fields(v: &serde_json::Value) -> Result<serde_json::Value> {
+    if v["is_receipt"] == false {
+        bail!("This does not look like a receipt or a warranty.");
+    }
+    let s = |k: &str| v[k].as_str().unwrap_or_default().trim().to_string();
+    let purchase = v["purchase_date"].as_str().and_then(|d| dates::parse(d).ok());
+    let warranty = match (purchase, v["warranty_months"].as_i64()) {
+        (Some(d), Some(m)) if m > 0 && m <= 600 => Some(dates::fmt(add_interval(d, m, "months"))),
+        _ => None,
+    };
+    Ok(serde_json::json!({
+        "name": s("name"), "brand": s("brand"), "model": s("model"), "serial": s("serial"), "vendor": s("vendor"),
+        "purchaseDate": purchase.map(dates::fmt), "price": v["price"].as_f64().filter(|p| *p >= 0.0), "warrantyUntil": warranty,
+    }))
 }
