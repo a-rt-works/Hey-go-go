@@ -25,7 +25,12 @@ pub fn run(c: &Connection) -> Result<()> {
         .ok();
     if seeded.is_none() {
         let recipes: Vec<Recipe> = serde_json::from_str(RECIPES)?;
-        for r in recipes {
+        for mut r in recipes {
+            // A fixed id, so two devices that start fresh hold the same starter recipes when they sync.
+            if r.id.is_empty() {
+                let slug: String = r.title.to_lowercase().chars().map(|ch| if ch.is_ascii_alphanumeric() { ch } else { '-' }).collect();
+                r.id = format!("rc-{slug}");
+            }
             store::save_recipe(c, r)?;
         }
         c.execute("INSERT INTO settings(key, value) VALUES('seeded_recipes', '1')", [])?;

@@ -7,11 +7,17 @@ export interface Member {
 export interface Settings {
   householdName: string; units: "metric" | "imperial"; aiModel: string; anthropicApiKey: string;
   ownedBells: number[]; weekStartsMonday: boolean; hasApiKey?: boolean; hasAi?: boolean; aiProvider: "api" | "claudeCode"; claudeCodePath: string; claudeCodeFound?: string | null;
-  convertImportUnits: boolean; notifications: NotificationSettings;
+  convertImportUnits: boolean; notifications: NotificationSettings; rewards: RewardSettings; energy: EnergySettings; currency: string; hasPin?: boolean;
 }
 export interface NotificationSettings {
   enabled: boolean; workout: boolean; workoutTime: string; cook: boolean; dinnerTime: string; cookLead: number;
   defrost: boolean; defrostTime: string; logMeals: boolean; logTime: string; planWeek: boolean; planDay: number; planTime: string; streak: boolean;
+  home: boolean; homeTime: string; warranty: boolean; chores: boolean; choresTime: string;
+}
+export interface SavingsGoal { name: string; points: number }
+export interface RewardSettings { approval: boolean; workoutPoints: number; pointValue: number; pin: string; goals: Record<string, SavingsGoal> }
+export interface EnergySettings {
+  region: string; southern: boolean; electricityPrice: number; gasPrice: number; gasUnit: "kWh" | "therm" | "m3"; oilPrice: number; heatingKwh: number;
 }
 export interface Ingredient { qty: number | null; unit: string; item: string; note: string; raw: string; group: string }
 export interface Nutrition { calories: number | null; protein: number | null; carbs: number | null; fat: number | null; fiber: number | null }
@@ -65,3 +71,53 @@ export interface Summary {
   weights: BodyMetric[]; recentLogs: WorkoutLog[];
 }
 export interface Bootstrap { version: string; members: Member[]; settings: Settings; today: string; dbPath: string | null }
+
+// ---------------- home ----------------
+export type Fuel = "electric" | "gas" | "oil" | "wood" | "none";
+export type DocKind = "receipt" | "warranty" | "manual" | "other";
+/** A stored file. Lists leave `data` empty; "documents.get" fills it with base64. */
+export interface HomeDocument { id: string; applianceId: string; kind: DocKind; name: string; mime: string; size: number; data: string; createdAt?: string }
+export interface Appliance {
+  id: string; name: string; category: string; brand: string; model: string; serial: string; location: string; fuel: Fuel;
+  purchaseDate: string | null; price: number | null; vendor: string; warrantyUntil: string | null; notes: string; documents: HomeDocument[];
+  providerId: string | null; replaceCost: number | null;
+}
+export type EveryUnit = "days" | "weeks" | "months" | "years";
+export interface MaintenanceTask {
+  id: string; name: string; category: string; notes: string; everyN: number; everyUnit: EveryUnit;
+  nextDue: string | null; lastDone: string | null; memberId: string | null; applianceId: string | null; applianceName?: string | null; providerId: string | null;
+}
+export interface MaintenanceLog { id: string; taskId: string; taskName?: string | null; category?: string | null; date: string; memberId: string | null; notes: string; cost: number | null }
+
+// ---------------- chores and points ----------------
+export type ChoreFrequency = "daily" | "weekly" | "anytime";
+export type ChoreAudience = "children" | "adults" | "everyone";
+export interface Chore {
+  id: string; name: string; emoji: string; points: number; frequency: ChoreFrequency; memberIds: string[]; active: boolean; sortOrder: number;
+  audience: ChoreAudience; rotate: boolean; needsPhoto: boolean; currentMemberId?: string | null;
+}
+export interface Reward { id: string; name: string; emoji: string; cost: number; active: boolean }
+export interface PointEntry {
+  id: string; memberId: string; date: string; kind: "chore" | "reward" | "bonus" | "workout" | "payout"; refId: string | null;
+  description: string; points: number; status: "approved" | "pending"; hasPhoto?: boolean;
+}
+export interface MemberPoints { memberId: string; balance: number; pending: number; earnedWeek: number; earnedTotal: number; streak: number; choresDone: number; workoutsDone: number }
+export interface ChoreBoard {
+  date: string; weekStart: string; members: MemberPoints[]; chores: Chore[]; assignments: Record<string, string[]>; done: PointEntry[]; pending: PointEntry[]; rewards: Reward[];
+}
+
+// ---------------- household extras ----------------
+export interface Provider { id: string; name: string; trade: string; phone: string; email: string; website: string; notes: string }
+export interface Paper {
+  id: string; category: string; name: string; notes: string; expiresOn: string | null; fileName: string; mime: string; size: number; data: string;
+}
+export type Utility = "electricity" | "gas" | "water";
+export interface UtilityEntry { id: string; utility: Utility; date: string; reading: number | null; usage: number | null; cost: number | null; notes: string }
+export interface PantryItem { id: string; name: string; qty: string; category: string }
+export interface CalendarEvent {
+  date: string; kind: "meal" | "workout" | "maintenance" | "warranty" | "paper"; title: string; detail: string; memberId: string | null; link: string; done: boolean;
+}
+export interface Recall { title: string; date: string; url: string; hazard: string; modelMatch: boolean }
+export interface ReceiptFields {
+  name: string; brand: string; model: string; serial: string; vendor: string; purchaseDate: string | null; price: number | null; warrantyUntil: string | null;
+}

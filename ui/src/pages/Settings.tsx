@@ -3,8 +3,9 @@ import {
   Accordion, Alert, Badge, Box, Button, Card, Code, FileButton, Group, Modal, MultiSelect, NumberInput, PasswordInput, SegmentedControl, Select,
   SimpleGrid, Slider, Stack, Switch, Text, TextInput,
 } from "@mantine/core";
-import { IconBell, IconCloud, IconPlayerPlay, IconVolume, IconDatabase, IconDownload, IconPlus, IconSparkles, IconTerminal2, IconTrash, IconUpload, IconUsers } from "@tabler/icons-react";
-import { call, serverUrl, setServerUrl, testServer, transportLabel } from "../api";
+import { IconBell, IconCloud, IconPlayerPlay, IconRefresh, IconVolume, IconDatabase, IconDownload, IconPlus, IconSparkles, IconTerminal2, IconTrash, IconUpload, IconUsers } from "@tabler/icons-react";
+import { call, callLocal, serverMode, serverPassword, serverUrl, setServerPassword, setServerUrl, testServer, transportLabel, viaHttp, type ServerMode } from "../api";
+import { onSyncStatus, resetSync, syncNow, syncStatus, type SyncStatus } from "../sync";
 import type { Member, NotificationSettings, Settings } from "../types";
 import { loadVoices, saveVoicePrefs, speak, speechSupported, voicePrefs, type VoicePrefs } from "../speech";
 import { notificationsAvailable, notify } from "../notify";
@@ -87,7 +88,7 @@ function RemindersCard({ s, setS, save }: { s: Settings; setS: (s: Settings) => 
         <Text fw={800}><IconBell size={18} style={{ verticalAlign: -3 }} /> Reminders</Text>
         <Switch checked={n.enabled} onChange={(e) => set({ enabled: e.currentTarget.checked })} label="On" />
       </Group>
-      <Text size="sm" c="dimmed" mb="sm">The app sends system notifications from your plan. On a Mac it needs to be open, even in the background.</Text>
+      <Text size="sm" c="dimmed" mb="sm">The app sends system notifications from your plan and your home tasks. On a Mac it needs to be open, even in the background.</Text>
       <Stack gap={0}>
         {row("workout", "Today's training", "Who is training today, and which workout.", <TimeField label="At" value={n.workoutTime} disabled={!n.enabled || !n.workout} onChange={(v) => set({ workoutTime: v })} />)}
         {row("cook", "Start cooking", "Uses the recipe's prep and cook time to tell you when to start.",
@@ -100,6 +101,9 @@ function RemindersCard({ s, setS, save }: { s: Settings; setS: (s: Settings) => 
             data={["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d, i) => ({ value: String(i), label: d }))} />
             <TimeField label="At" value={n.planTime} disabled={!n.enabled || !n.planWeek} onChange={(v) => set({ planTime: v })} /></Group>)}
         {row("streak", "Streak at risk", "On Saturday, for anyone who has not trained yet that week.")}
+        {row("home", "Home maintenance", "On the day a task is due. A late task repeats once a week.", <TimeField label="At" value={n.homeTime} disabled={!n.enabled || !n.home} onChange={(v) => set({ homeTime: v })} />)}
+        {row("warranty", "Warranty ends soon", "30 days before a warranty or a household paper ends.")}
+        {row("chores", "Chores to do", "When a child still has daily chores to do.", <TimeField label="At" value={n.choresTime} disabled={!n.enabled || !n.chores} onChange={(v) => set({ choresTime: v })} />)}
       </Stack>
       <Group justify="flex-end" mt="md">
         <Button variant="default" onClick={test}>Send a test</Button>
@@ -147,6 +151,10 @@ export default function SettingsPage() {
   const [key, setKey] = useState("");
   const [editing, setEditing] = useState<Member | null>(null);
   const [server, setServer] = useState(serverUrl());
+  const [mode, setMode] = useState<ServerMode>(serverMode());
+  const [password, setPassword] = useState(serverPassword());
+  const [sync, setSync] = useState<SyncStatus>(syncStatus());
+  useEffect(() => onSyncStatus(setSync), []);
 
   const [cc, setCc] = useState<{ found: boolean; path?: string; version?: string } | null>(null);
   const [checking, setChecking] = useState(false);
@@ -177,10 +185,27 @@ export default function SettingsPage() {
     if (await attempt(() => call("data.import", { data }), "Backup restored")) refresh();
   };
   const connect = async () => {
-    if (server && !(await testServer(server))) return toast("Could not reach that server", true);
-    setServerUrl(server);
-    toast(server ? "Connected to household server" : "Using this device");
+    const url = server.trim().replace(/\/+$/, "");
+    if (url) {
+      const t = await testServer(url);
+      if (!t.ok) return toast("Could not reach that server", true);
+      if (t.needsPassword && !password) return toast("This server needs its password", true);
+      setServerPassword(password, url);
+      // Check the password before the app depends on the server.
+      if (!(await attempt(() => viaHttp(url, "sync.changes", { after: 0, limit: 0 })))) return;
+    }
+    setServerUrl(url, mode);
+    toast(!url ? "Using this device" : mode === "sync" ? "This device now syncs with the household server" : "Connected to household server");
     setTimeout(() => location.reload(), 600);
+  };
+  /** Sync mode, first use: throw away this device's data and take the server's. */
+  const takeServerData = async () => {
+    if (!(await ask("Replace the data on this device?", "Everything on this device is replaced by the data from the household server.", "Replace data"))) return;
+    const data = await attempt(() => viaHttp(serverUrl(), "data.export", {}));
+    if (!data || !(await attempt(() => callLocal("data.import", { data }), "This device now has the server's data"))) return;
+    resetSync();
+    await syncNow();
+    refresh();
   };
 
   const blank: Member = { id: "", name: "", kind: "child", avatar: AVATARS[members.length % AVATARS.length], color: COLORS[members.length % COLORS.length], targets: defaultTargets("child"), kbLight: 4, kbMedium: 6, kbHeavy: 8, sortOrder: members.length };
@@ -289,16 +314,46 @@ export default function SettingsPage() {
             Right now: <b>{transportLabel()}</b>. To share one database across the family's phones and computers, run the Hey Go Go household server on an
             always-on computer at home (or a small cloud machine), then enter its address here on each device.
           </Text>
-          <Group align="flex-end">
-            <TextInput style={{ flex: 1 }} label="Household server address" placeholder="http://192.168.1.20:8787" value={server} onChange={(e) => setServer(e.currentTarget.value)} />
-            <Button variant={server ? "filled" : "default"} onClick={connect}>{server ? "Connect" : "Use this device"}</Button>
-          </Group>
+          <Stack gap="sm">
+            <Group align="flex-end">
+              <TextInput style={{ flex: 1, minWidth: 220 }} label="Household server address" placeholder="http://192.168.1.20:8787" value={server} onChange={(e) => setServer(e.currentTarget.value)} />
+              <PasswordInput w={200} label="Server password" placeholder="If the server has one" value={password} onChange={(e) => setPassword(e.currentTarget.value)} />
+            </Group>
+            {server.trim() && (
+              <SegmentedControl fullWidth value={mode} onChange={(v) => setMode(v as ServerMode)}
+                data={[{ value: "direct", label: "Use the server's data directly" }, { value: "sync", label: "Keep a copy on this device and sync" }]} />
+            )}
+            {server.trim() && (
+              <Text size="xs" c="dimmed">
+                {mode === "direct"
+                  ? "Every change goes straight to the server. This device needs the home network to work."
+                  : "This device works anywhere, also with no network. It exchanges changes with the server when it can. When two devices change the same thing, the later change wins."}
+              </Text>
+            )}
+            <Group>
+              <Button variant={server ? "filled" : "default"} onClick={connect}>{server.trim() ? "Connect" : "Use this device"}</Button>
+              {serverUrl() && serverMode() === "sync" && (
+                <>
+                  <Button variant="default" loading={sync.state === "running"} leftSection={<IconRefresh size={16} />} onClick={() => syncNow()}>Sync now</Button>
+                  <Button variant="subtle" color="red" onClick={takeServerData}>Replace this device's data with the server's</Button>
+                </>
+              )}
+            </Group>
+            {serverUrl() && serverMode() === "sync" && (
+              <Text size="sm" c={sync.state === "error" ? "red" : "dimmed"}>
+                {sync.state === "error" ? `The last sync failed: ${sync.error}`
+                  : sync.state === "running" ? "Syncing…"
+                  : sync.at ? `Last sync at ${new Date(sync.at).toLocaleTimeString()}. Sent ${sync.sent ?? 0} and received ${sync.received ?? 0} changes.` : "Not synced yet."}
+              </Text>
+            )}
+          </Stack>
           <Accordion variant="contained" mt="md">
             <Accordion.Item value="how">
               <Accordion.Control>How to run the household server</Accordion.Control>
               <Accordion.Panel>
                 <Text size="sm">On the always-on computer, from the project folder:</Text>
-                <Code block mt="xs">{`cd ui && npm run build && cd ..\ncargo run --release -p hgg-server -- --db ~/hey-go-go.db --port 8787`}</Code>
+                <Code block mt="xs">{`cd ui && npm run build && cd ..\ncargo run --release -p hgg-server -- --db ~/hey-go-go.db --port 8787 --password "choose your own words"`}</Code>
+                <Text size="sm" mt="xs" c="dimmed">With a password, each device must enter it once. Without one, anyone on your network can read your data.</Text>
                 <Text size="sm" mt="xs" c="dimmed">Phones can also open the server address in a browser to use the web version.</Text>
               </Accordion.Panel>
             </Accordion.Item>

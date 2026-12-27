@@ -1,9 +1,10 @@
 import { AppShell, Box, Group, NavLink, ScrollArea, Stack, Text, UnstyledButton } from "@mantine/core";
 import {
-  IconBarbell, IconCalendarEvent, IconChartLine, IconChefHat, IconHome, IconSettings, IconShoppingCart, IconToolsKitchen2,
+  IconBarbell, IconBolt, IconCalendarEvent, IconCalendarMonth, IconChartLine, IconChefHat, IconDots, IconFolder, IconHome, IconReceipt, IconSettings,
+  IconShoppingCart, IconStar, IconTool, IconToolsKitchen2,
 } from "@tabler/icons-react";
 import { useMediaQuery } from "@mantine/hooks";
-import { AppProvider, ConfirmHost, DragStrip, MemberSwitcher, useApp, useRoute } from "./ui";
+import { AppProvider, ConfirmHost, DragStrip, MemberSwitcher, PinHost, useApp, useRoute } from "./ui";
 import Onboarding from "./pages/Onboarding";
 import Today from "./pages/Today";
 import Recipes from "./pages/Recipes";
@@ -18,18 +19,33 @@ import WorkoutEdit from "./pages/WorkoutEdit";
 import Runner from "./pages/Runner";
 import Progress from "./pages/Progress";
 import SettingsPage from "./pages/Settings";
+import Chores from "./pages/Chores";
+import Maintenance from "./pages/Maintenance";
+import Appliances from "./pages/Appliances";
+import Calendar from "./pages/Calendar";
+import Energy from "./pages/Energy";
+import Papers from "./pages/Papers";
+import More, { type NavItem } from "./pages/More";
 
-const NAV = [
+const NAV: NavItem[] = [
   { path: "", label: "Today", icon: IconHome, section: null },
+  { path: "calendar", label: "Calendar", icon: IconCalendarMonth, section: null },
   { path: "recipes", label: "Recipes", icon: IconChefHat, section: "Food" },
   { path: "plan", label: "Meal plan", icon: IconCalendarEvent, section: "Food" },
-  { path: "shopping", label: "Shopping list", icon: IconShoppingCart, section: "Food" },
+  { path: "shopping", label: "Shopping & pantry", icon: IconShoppingCart, section: "Food" },
   { path: "food", label: "Food log", icon: IconToolsKitchen2, section: "Food" },
   { path: "train", label: "Training", icon: IconBarbell, section: "Fitness" },
   { path: "progress", label: "Progress", icon: IconChartLine, section: "Fitness" },
+  { path: "chores", label: "Chores & rewards", icon: IconStar, section: "Home" },
+  { path: "home", label: "Maintenance", icon: IconTool, section: "Home" },
+  { path: "appliances", label: "Appliances", icon: IconReceipt, section: "Home" },
+  { path: "energy", label: "Energy & utilities", icon: IconBolt, section: "Home" },
+  { path: "papers", label: "Papers", icon: IconFolder, section: "Home" },
   { path: "settings", label: "Settings", icon: IconSettings, section: "Household" },
 ];
-const TABS = ["", "recipes", "plan", "train", "food"];
+// The phone tab bar. "More" lists every other screen.
+const MORE: NavItem = { path: "more", label: "More", icon: IconDots, section: null };
+const TABS = ["", "recipes", "plan", "train", "more"];
 
 function Page() {
   const [head, ...rest] = useRoute();
@@ -48,6 +64,13 @@ function Page() {
       if (rest[1] === "edit") return <WorkoutEdit id={rest[0]} />;
       return <WorkoutDetail id={rest[0]} />;
     case "progress": return <Progress />;
+    case "chores": return <Chores />;
+    case "home": return <Maintenance />;
+    case "appliances": return <Appliances />;
+    case "calendar": return <Calendar />;
+    case "energy": return <Energy />;
+    case "papers": return <Papers />;
+    case "more": return <More items={NAV.filter((n) => !TABS.includes(n.path))} />;
     case "settings": return <SettingsPage />;
     default: return <Today />;
   }
@@ -114,8 +137,8 @@ function Shell() {
       <AppShell.Footer withBorder style={{ backdropFilter: "blur(16px)" }}>
         <Group grow h={64} gap={0}>
           {TABS.map((p) => {
-            const n = NAV.find((x) => x.path === p)!;
-            const on = activeNav === p;
+            const n = NAV.find((x) => x.path === p) ?? MORE;
+            const on = p === "more" ? !TABS.includes(activeNav) || activeNav === "more" : activeNav === p;
             return (
               <UnstyledButton key={p} component="a" href={`#/${p}`}>
                 <Stack gap={2} align="center" c={on ? "orange" : "dimmed"}>
@@ -137,6 +160,7 @@ export default function App() {
       <DragStrip />
       <Shell />
       <ConfirmHost />
+      <PinHost />
     </AppProvider>
   );
 }

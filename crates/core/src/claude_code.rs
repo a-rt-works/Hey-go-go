@@ -65,6 +65,11 @@ pub async fn version(path: &Path) -> Result<String> {
 
 /// Run one headless Claude Code request and return its structured output.
 pub async fn run(path: &Path, model: &str, system: &str, prompt: &str, stdin: &str, schema: Value, web: bool) -> Result<Value> {
+    run_with_tools(path, model, system, prompt, stdin, schema, if web { "WebFetch" } else { "" }).await
+}
+
+/// Like `run`, with one named tool allowed. An empty name allows no tools.
+pub async fn run_with_tools(path: &Path, model: &str, system: &str, prompt: &str, stdin: &str, schema: Value, tool: &str) -> Result<Value> {
     let mut cmd = Command::new(path);
     cmd.arg("-p")
         .arg(prompt)
@@ -73,8 +78,8 @@ pub async fn run(path: &Path, model: &str, system: &str, prompt: &str, stdin: &s
         .arg(schema.to_string())
         .arg("--system-prompt")
         .arg(system);
-    if web {
-        cmd.args(["--tools", "WebFetch", "--allowedTools", "WebFetch"]);
+    if !tool.is_empty() {
+        cmd.args(["--tools", tool, "--allowedTools", tool]);
     } else {
         cmd.args(["--tools", ""]);
     }
@@ -115,5 +120,5 @@ pub async fn run(path: &Path, model: &str, system: &str, prompt: &str, stdin: &s
         return Ok(reply["structured_output"].clone());
     }
     let text = reply["result"].as_str().unwrap_or_default();
-    serde_json::from_str(text).context("Claude Code's reply did not match the recipe format")
+    serde_json::from_str(text).context("Claude Code's reply did not match the expected format")
 }

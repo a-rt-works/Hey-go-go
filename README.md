@@ -1,7 +1,8 @@
 # Hey Go Go
 
-A family app for food, meal plans and training.
+A family app for food, meal plans, training and the home.
 It covers kettlebells, cycling and Pilates.
+It also covers chores with reward points, home maintenance, and appliance receipts and warranties.
 It is built in Rust with a SQLite database, and it runs as a macOS app.
 The code is ready for iOS and Android.
 
@@ -10,6 +11,8 @@ Your data stays on your own devices. There are no accounts and no tracking.
 ![Today](docs/screenshots/01-today.png)
 
 ## Features
+
+- **Family calendar**: One month view for meals, training, home tasks, warranty dates and paper dates.
 
 ### Food
 - **Recipes**: The app comes with 16 family recipes. You can scale servings, tick off ingredients and use a full-screen cook mode.
@@ -21,6 +24,7 @@ Your data stays on your own devices. There are no accounts and no tracking.
 - **Unit conversion**: Imported recipes can convert to your units: grams, millilitres and °C, or pounds, ounces and cups. Oven temperatures and pan sizes in the steps convert too. You can also convert any saved recipe from its menu.
 - **Cook mode**: A full-screen mode shows one step at a time, with the ingredients to tick off on the left. It can read each step aloud.
 - **Shopping list**: The app builds the list from the meal plan, merges amounts and groups items by store section.
+- **Pantry**: List the food you have at home. The shopping list leaves those items out. You can move ticked shopping items to the pantry.
 - **Food log**: Log a planned meal, a recipe or a quick entry. Track calories, protein, carbs, fat and body weight for each person.
 
 ### Training
@@ -38,8 +42,42 @@ Your data stays on your own devices. There are no accounts and no tracking.
 - **Progress**: Streaks, workouts per week, swing counts, plan completion, nutrition and weight charts.
 - **Your own workouts**: Edit any workout, or create your own for any sport.
 
+### Home
+- **Chores and rewards**: Children earn points for chores and spend the points on rewards that you choose.
+  - A chore repeats every day, once a week, or any time.
+  - A chore is for every child, every adult, everyone, or the people you name. A chore with 0 points works as a plain shared task.
+  - A chore can take turns. One person has it each week, and the turn moves every Monday.
+  - A chore can ask for a photo as proof. The app deletes the photo when an adult approves.
+  - A chore that a child ticks off waits for an adult to approve it. You can turn this rule off.
+  - Adults give bonus points or take points away. Children can also earn points for each finished workout.
+  - The history lists every point earned and spent.
+  - **Allowance**: Set what one point is worth in money. An adult pays out points, and the history records the amount.
+  - **Savings goals**: Each person can save points for one goal. The card shows the progress.
+  - **Streaks and badges**: The card shows days in a row with a chore done, and badges for milestones.
+  - **Parent PIN**: With a PIN, only a person who knows it can approve chores, give points, pay out or change the rules. The app checks the PIN in the core, not only on the screen.
+- **Home maintenance**: Reminders for jobs such as changing the water filter or cleaning the gutters.
+  - A task repeats every few days, weeks, months or years, or happens once.
+  - When you mark a task as done, the next date counts from that day.
+  - You can record who did the work, the cost and notes.
+  - A list of common tasks gets you started. A seasonal checklist suggests jobs for the current season, north or south of the equator.
+  - **Costs**: A report shows what you spent each year, by category and by job.
+  - **Providers**: Keep your plumber, electrician and shops in one list. Link a provider to a task or an appliance, then call or email with one tap.
+- **Appliances and warranties**: A catalog of your appliances, with brand, model, serial number, purchase date, price and warranty end date.
+  - Attach photos or PDFs of receipts, warranties and manuals. On a phone, you can take a photo.
+  - The app stores the files in its database, so the backup includes them. The limit is 12 MB for each file.
+  - Each appliance records its fuel: electric, gas, oil or wood.
+  - For an old appliance, the app shows a replacement plan. For gas and oil appliances, the plan names an electric option.
+  - You can link maintenance tasks to an appliance. The app suggests tasks for each type of appliance.
+  - **Read a receipt with Claude**: Choose a photo or PDF. Claude fills in the brand, model, shop, price, purchase date and warranty. This sends the file to Claude, and only when you tap the button.
+  - **Safety recalls**: One tap checks the brand against the US Consumer Product Safety Commission list. The check sends only the brand name.
+  - **Replacement plan**: A budget by year, a rough yearly running cost for gas against electric, and links to official grant and rebate pages for ten countries.
+  - **Ask for a quote**: The app writes a request with the details you tick. You copy it or open it in your email app. The app sends nothing itself.
+  - **Inventory report**: A list by room with serial numbers and prices, for your insurance company. You can print it or save it as a PDF.
+- **Energy and utilities**: Enter your country and energy prices. Record meter readings and bills for electricity, gas and water, and see each one by month.
+- **Household papers**: Keep insurance policies, inspection reports, paint colours and other papers, with or without a file. The app reminds you 30 days before a paper ends.
+
 ### Reminders
-The app sends system notifications from your plan. You choose which ones and when:
+The app sends system notifications from your plan and your home tasks. You choose which ones and when:
 - Today's training, for each person with a planned workout
 - When to start cooking dinner, based on the recipe's prep and cook time
 - A defrost reminder the night before a recipe with meat or fish
@@ -47,6 +85,9 @@ The app sends system notifications from your plan. You choose which ones and whe
 - A reminder to plan next week's meals
 - A weekend nudge when a weekly streak is at risk
 - "Rest is over" during a workout, when the app is in the background
+- A home maintenance task on the day it is due, then once a week while it is late
+- A warranty that ends in 30 days
+- Daily chores that a child has not done yet
 
 On a Mac, the app must be open, even in the background, to send reminders.
 
@@ -66,13 +107,24 @@ On a Mac, the app must be open, even in the background, to send reminders.
 | ![Workout timer](docs/screenshots/14-runner-set.png) | ![Rest timer](docs/screenshots/15-runner-rest.png) |
 | ![Progress](docs/screenshots/10-progress.png) | ![Dark mode](docs/screenshots/16-today-dark.png) |
 
+The home screens:
+
+| | |
+|---|---|
+| ![Chores](docs/screenshots/21-chores.png) | ![Rewards](docs/screenshots/22-rewards.png) |
+| ![Home maintenance](docs/screenshots/23-maintenance.png) | ![Appliances](docs/screenshots/24-appliances.png) |
+| ![Appliance](docs/screenshots/25-appliance-detail.png) | ![Replacement plan](docs/screenshots/29-replacement-plan.png) |
+| ![Maintenance costs](docs/screenshots/28-costs.png) | ![Energy and utilities](docs/screenshots/30-energy.png) |
+| ![Household papers](docs/screenshots/31-papers.png) | ![Pantry](docs/screenshots/32-pantry.png) |
+| ![Family calendar](docs/screenshots/27-calendar.png) | |
+
 On a phone:
 
 | | | | |
 |---|---|---|---|
 | ![Phone today](docs/screenshots/17-phone-today.png) | ![Phone meal plan](docs/screenshots/18-phone-plan.png) | ![Phone recipe](docs/screenshots/19-phone-recipe.png) | ![Phone training](docs/screenshots/20-phone-training.png) |
 
-The screenshots use a made-up demo family. All 20 screens are in [docs/screenshots](docs/screenshots).
+The screenshots use a made-up demo family. All 25 screens are in [docs/screenshots](docs/screenshots).
 
 ## How it is built
 
@@ -142,14 +194,21 @@ Run the server on a computer that stays on, such as a Mac mini or a small cloud 
 
 ```bash
 cd ui && npm run build && cd ..
-cargo run --release -p hgg-server -- --db ~/hey-go-go.db --port 8787
+cargo run --release -p hgg-server -- --db ~/hey-go-go.db --port 8787 --password "choose your own words"
 ```
 
 Then open **Settings → Sync between devices** on each device.
-Enter the server address, for example `http://192.168.1.20:8787`.
+Enter the server address, for example `http://192.168.1.20:8787`, and the password.
 Phones can also open that address in a browser.
 
-The server has no sign-in. Only run it on your home network, or on a private network such as Tailscale.
+Each device chooses one of two ways to use the server:
+
+- **Use the server's data directly.** Every change goes straight to the server. The device needs the network to work.
+- **Keep a copy on this device and sync.** The device works with no network. It exchanges changes with the server when it can. When two devices change the same thing, the later change wins.
+
+You can also set the password with the `HGG_PASSWORD` environment variable.
+The password travels as plain text over `http`. Run the server on your home network, on a private network such as Tailscale, or behind `https`.
+Without a password, anyone on the network can read your data.
 
 ## iOS (iPhone Simulator)
 
@@ -188,10 +247,12 @@ npx tauri android dev
 
 ## Roadmap
 
-- Sync that merges changes from offline devices. Each family would keep its data in its own free cloud account, such as Cloudflare.
+- A hosted sync option, so a family needs no computer that stays on. Each family would keep its data in its own free cloud account, such as Cloudflare.
 - Pairing new devices with a QR code.
 - Apple Health and Android Health Connect: read weight and workouts, and write finished workouts and meals.
 - Recipe photos from the phone camera.
+- Sponsored replacement suggestions from vendors, clearly marked as ads. The first focus is replacing gas appliances with electric ones. The app would match suggestions on the device, so household data stays private.
+- A possible new name and home at our.homes.
 
 ## Development
 

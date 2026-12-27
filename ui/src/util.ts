@@ -27,6 +27,9 @@ export const dayName = (s: string, style: "short" | "long" = "short") =>
   parseDate(s).toLocaleDateString(undefined, { weekday: style });
 export const dayLabel = (s: string) => parseDate(s).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 export const longDate = (s: string) => parseDate(s).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+export const fullDate = (s: string) => parseDate(s).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+/** Whole days from `a` to `b`. Negative when `b` is earlier. */
+export const daysBetween = (a: string, b: string) => Math.round((parseDate(b).getTime() - parseDate(a).getTime()) / 86400000);
 export const relDay = (s: string) => {
   const t = today();
   if (s === t) return "Today";

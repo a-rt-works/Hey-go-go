@@ -55,12 +55,40 @@ impl<'a> Claude<'a> {
         }
     }
 
+    /// Like `structured`, but Claude reads a photo or a PDF. `data` is the file as base64.
+    pub async fn structured_from_file(&self, system: &str, prompt: &str, mime: &str, data: &str, schema: Value) -> Result<Value> {
+        match &self.backend {
+            Backend::Api { http, api_key } => {
+                let source = json!({ "type": "base64", "media_type": mime, "data": data });
+                let block = if mime == "application/pdf" { json!({ "type": "document", "source": source }) } else { json!({ "type": "image", "source": source }) };
+                self.api_content(http, api_key, system, json!([block, { "type": "text", "text": prompt }]), schema).await
+            }
+            Backend::ClaudeCode { path } => {
+                // Claude Code reads the file from a private folder, which is removed afterwards.
+                let bytes = crate::home::decode_base64(data)?;
+                let ext = match mime { "application/pdf" => "pdf", "image/png" => "png", "image/webp" => "webp", _ => "jpg" };
+                let dir = std::env::temp_dir().join(format!("hgg-{}", crate::db::new_id()));
+                std::fs::create_dir_all(&dir)?;
+                let file = dir.join(format!("receipt.{ext}"));
+                std::fs::write(&file, bytes)?;
+                let ask = format!("Read the file {} with the Read tool. {prompt}", file.display());
+                let out = crate::claude_code::run_with_tools(path, &self.model, system, &ask, "", schema, "Read").await;
+                let _ = std::fs::remove_dir_all(&dir);
+                out
+            }
+        }
+    }
+
     async fn api(&self, http: &reqwest::Client, api_key: &str, system: &str, user: String, schema: Value) -> Result<Value> {
+        self.api_content(http, api_key, system, json!(user), schema).await
+    }
+
+    async fn api_content(&self, http: &reqwest::Client, api_key: &str, system: &str, content: Value, schema: Value) -> Result<Value> {
         let body = json!({
             "model": self.model,
             "max_tokens": 16000,
             "system": system,
-            "messages": [{ "role": "user", "content": user }],
+            "messages": [{ "role": "user", "content": content }],
             "output_config": {
                 // Recipe extraction is simple, so a low effort keeps it fast and cheap.
                 "effort": "low",
@@ -90,7 +118,7 @@ impl<'a> Claude<'a> {
 
         match payload["stop_reason"].as_str() {
             Some("refusal") => bail!("Claude declined to process this content."),
-            Some("max_tokens") => bail!("The recipe was too long for one reply. Try pasting just the recipe text."),
+            Some("max_tokens") => bail!("The content was too long for one reply. Try a shorter text or a smaller file."),
             _ => {}
         }
 
@@ -104,7 +132,7 @@ impl<'a> Claude<'a> {
                     .last()
             })
             .ok_or_else(|| anyhow!("Claude returned no text"))?;
-        serde_json::from_str(text).context("Claude reply did not match the recipe format")
+        serde_json::from_str(text).context("Claude reply did not match the expected format")
     }
 }
 

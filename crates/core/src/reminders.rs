@@ -4,7 +4,7 @@
 //! desktop app checks every half minute, and a phone can schedule the upcoming ones.
 
 use crate::fitness::REST_DAY;
-use crate::{dates, store};
+use crate::{dates, home, rewards, store};
 use anyhow::Result;
 use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime, NaiveTime, Weekday};
 use rusqlite::Connection;
@@ -29,6 +29,14 @@ pub struct NotificationSettings {
     pub plan_day: u32,
     pub plan_time: String,
     pub streak: bool,
+    /// Home maintenance tasks on the day they are due, then once a week while they are late.
+    pub home: bool,
+    pub home_time: String,
+    /// A warranty that ends in 30 days.
+    pub warranty: bool,
+    /// Children with chores still to do today.
+    pub chores: bool,
+    pub chores_time: String,
 }
 
 impl Default for NotificationSettings {
@@ -48,6 +56,11 @@ impl Default for NotificationSettings {
             plan_day: 6,
             plan_time: "17:00".into(),
             streak: true,
+            home: true,
+            home_time: "09:00".into(),
+            warranty: true,
+            chores: true,
+            chores_time: "16:30".into(),
         }
     }
 }
@@ -88,6 +101,10 @@ pub fn upcoming(c: &Connection, from: NaiveDateTime, to: NaiveDateTime) -> Resul
     }
     let members = store::list_members(c)?;
     let name_of = |id: &str| members.iter().find(|m| m.id == id).map(|m| m.name.clone()).unwrap_or_default();
+    let tasks = if s.home { home::list_tasks(c)? } else { vec![] };
+    let papers = if s.warranty { crate::extras::list_papers(c)? } else { vec![] };
+    let appliances = if s.warranty { home::list_appliances(c)? } else { vec![] };
+    let chores: Vec<_> = if s.chores { rewards::list_chores(c)?.into_iter().filter(|ch| ch.active && ch.frequency == "daily").collect() } else { vec![] };
     let mut day = from.date();
     while day <= to.date() {
         let d = dates::fmt(day);
@@ -196,6 +213,70 @@ pub fn upcoming(c: &Connection, from: NaiveDateTime, to: NaiveDateTime) -> Resul
                     "Keep the streak going 🔥".into(),
                     format!("{}: one workout this weekend keeps your weekly streak alive.", names(&at_risk)),
                 );
+            }
+        }
+
+        if s.home {
+            // On the due date, then every 7 days until someone does the task.
+            let due: Vec<String> = tasks
+                .iter()
+                .filter(|t| {
+                    let Some(due) = t.next_due.as_deref().and_then(|x| dates::parse(x).ok()) else { return false };
+                    let late = (day - due).num_days();
+                    late >= 0 && late % 7 == 0
+                })
+                .map(|t| t.name.clone())
+                .collect();
+            if !due.is_empty() {
+                push(format!("home:{d}"), day.and_time(time(&s.home_time, "09:00")), "Home maintenance 🏠".into(), format!("Due: {}", due.join(", ")));
+            }
+        }
+
+        if s.warranty {
+            let at = day.and_time(time(&s.home_time, "09:00")) + Duration::minutes(5);
+            for a in &appliances {
+                let Some(end) = a.warranty_until.as_deref().and_then(|x| dates::parse(x).ok()) else { continue };
+                if (end - day).num_days() == 30 {
+                    push(
+                        format!("warranty:{}:{d}", a.id),
+                        at,
+                        "A warranty ends soon 🧾".into(),
+                        format!("The warranty for {} ends on {}. Check that everything works.", a.name, end.format("%-d %B %Y")),
+                    );
+                }
+            }
+        }
+
+        if s.warranty {
+            for p in &papers {
+                let Some(end) = p.expires_on.as_deref().and_then(|x| dates::parse(x).ok()) else { continue };
+                if (end - day).num_days() == 30 {
+                    push(
+                        format!("paper:{}:{d}", p.id),
+                        day.and_time(time(&s.home_time, "09:00")) + Duration::minutes(10),
+                        "A household paper ends soon 📄".into(),
+                        format!("{} ends on {}.", p.name, end.format("%-d %B %Y")),
+                    );
+                }
+            }
+        }
+
+        if s.chores && !chores.is_empty() {
+            let mut stmt = c.prepare("SELECT 1 FROM points WHERE kind = 'chore' AND ref_id = ?1 AND member_id = ?2 AND date = ?3")?;
+            let mut lines = vec![];
+            for m in members.iter().filter(|m| m.kind == "child") {
+                let mut left = vec![];
+                for ch in chores.iter().filter(|ch| rewards::is_for(ch, &members, &m.id, day)) {
+                    if !stmt.exists(rusqlite::params![ch.id, m.id, d])? {
+                        left.push(ch.name.clone());
+                    }
+                }
+                if !left.is_empty() {
+                    lines.push(format!("{}: {}", m.name, left.join(", ")));
+                }
+            }
+            if !lines.is_empty() {
+                push(format!("chores:{d}"), day.and_time(time(&s.chores_time, "16:30")), "Chores to do today ⭐".into(), lines.join(" · "));
             }
         }
 
