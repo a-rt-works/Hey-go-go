@@ -1,12 +1,35 @@
 import { Badge, Box, Button, Card, Group, Progress, RingProgress, SimpleGrid, Stack, Text, ThemeIcon, Title } from "@mantine/core";
 import { IconCalendarPlus, IconCheck, IconFlame, IconPlayerPlayFilled, IconPlus, IconSparkles } from "@tabler/icons-react";
 import { call } from "../api";
-import type { Appliance, Chore, ChoreBoard, FoodEntry, MaintenanceTask, MealPlanEntry, PointEntry, ScheduleEntry, Summary, Targets } from "../types";
+import type { Appliance, CalendarEvent, Chore, ChoreBoard, FoodEntry, MaintenanceTask, MealPlanEntry, PointEntry, ScheduleEntry, Summary, Targets } from "../types";
 import { Avatar, Empty, MemberSwitcher, PageHeader, adultUnlocked, attempt, navigate, useApp, useData } from "../ui";
-import { SLOT_EMOJI, SLOT_LABEL, daysBetween, longDate, round, today } from "../util";
+import { SLOT_EMOJI, SLOT_LABEL, addDays, daysBetween, longDate, relDay, round, today } from "../util";
 import { ChoreLine, completeChore } from "./Chores";
 import { TaskRow, quickDone } from "./Maintenance";
 import { choresFor, dueInfo, warrantyInfo } from "./homeUtil";
+
+const SOON: Record<string, string> = { bill: "💳", event: "📌", todo: "✅", car: "🚗", pet: "🐾", bin: "🗑️" };
+
+/** Bills, dates, to-dos and bin days in the next seven days. */
+function ComingUp() {
+  const { data } = useData<CalendarEvent[]>("calendar.list", { start: today(), end: addDays(today(), 7) });
+  const list = (data ?? []).filter((e) => e.kind in SOON);
+  if (list.length === 0) return null;
+  return (
+    <Card>
+      <Text fw={750} mb="sm">🗓️ Coming up</Text>
+      <Stack gap={2}>
+        {list.slice(0, 8).map((e, i) => (
+          <Group key={i} wrap="nowrap" py={4} gap="sm" style={{ cursor: "pointer" }} onClick={() => navigate(e.link)}>
+            <Text fz={20} lh={1} w={26} ta="center">{SOON[e.kind]}</Text>
+            <Text style={{ flex: 1, minWidth: 0 }} truncate>{e.title}</Text>
+            <Text size="sm" c={e.date === today() ? "orange" : "dimmed"} fw={e.date === today() ? 700 : 400} className="nowrap">{relDay(e.date)}</Text>
+          </Group>
+        ))}
+      </Stack>
+    </Card>
+  );
+}
 
 function greeting() {
   const h = new Date().getHours();
@@ -278,6 +301,7 @@ export default function Today() {
             })}
           </Stack>
         </Card>
+        <ComingUp />
       </SimpleGrid>
     </>
   );

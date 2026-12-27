@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ActionIcon, Box, Button, Card, Center, ColorSwatch, Group, Popover, SegmentedControl, SimpleGrid, Stack, Text, TextInput, Title, UnstyledButton } from "@mantine/core";
 import { IconPlus, IconTrash } from "@tabler/icons-react";
 import { call } from "../api";
+import { JoinDialog } from "./Pairing";
 import type { Member } from "../types";
 import { attempt, useApp } from "../ui";
 import { AVATARS, COLORS, defaultTargets } from "../util";
@@ -48,6 +49,7 @@ export function AvatarPicker({ value, color, onChange }: { value: string; color:
 }
 
 export default function Onboarding() {
+  const [joining, setJoining] = useState(false);
   const { refresh } = useApp();
   const [house, setHouse] = useState("");
   const [rows, setRows] = useState<Draft[]>(START);
@@ -119,6 +121,8 @@ export default function Onboarding() {
           Let's go{named.length ? ` · ${named.length} ${named.length === 1 ? "person" : "people"}` : ""}
         </Button>
         <Text ta="center" size="xs" c="dimmed">Everything stays on this device. You can change all of this later in Settings.</Text>
+        <Button variant="subtle" onClick={() => setJoining(true)}>Your family already uses the app? Join a household</Button>
+        {joining && <JoinDialog onClose={() => setJoining(false)} />}
       </Stack>
     </Center>
   );

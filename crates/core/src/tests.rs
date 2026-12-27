@@ -920,3 +920,21 @@ fn offers_match_on_the_device() {
     assert_eq!(call(&app, "offers.matched", json!({}))["byAppliance"], json!({}));
     assert_eq!(call(&app, "offers.refresh", json!({}))["count"], 0);
 }
+
+#[test]
+fn bin_days_remind_the_evening_before() {
+    let (app, _, _) = setup();
+    let mut s = call(&app, "settings.get", json!({}));
+    s["notifications"]["bins"] = json!([{ "name": "Recycling", "next": "2026-12-16", "everyWeeks": 2 }, { "name": "Rubbish", "next": "2026-12-09", "everyWeeks": 1 }]);
+    call(&app, "settings.save", json!({ "settings": s }));
+    let rem = |day: &str| call(&app, "reminders.upcoming", json!({ "from": format!("{day}T00:00:00"), "to": format!("{day}T23:59:00") }));
+    let r = rem("2026-12-15");
+    let bin = r.as_array().unwrap().iter().find(|x| x["title"] == "Bin day tomorrow 🗑️").expect("a bin reminder");
+    assert_eq!(bin["body"], "Put out: Recycling, Rubbish.");
+    assert_eq!(bin["at"], "2026-12-15T19:00:00");
+    assert!(rem("2026-12-22").to_string().contains("Put out: Rubbish."));
+    assert!(!rem("2026-12-16").to_string().contains("Bin day"));
+    let cal = call(&app, "calendar.list", json!({ "start": "2026-12-14", "end": "2026-12-27" }));
+    let bins: Vec<&str> = cal.as_array().unwrap().iter().filter(|e| e["kind"] == "bin").map(|e| e["date"].as_str().unwrap()).collect();
+    assert_eq!(bins, vec!["2026-12-16", "2026-12-23"]);
+}

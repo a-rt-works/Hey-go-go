@@ -3,7 +3,8 @@ import { useState } from "react";
 import { ActionIcon, Box, Button, Card, Checkbox, CopyButton, Group, Modal, Select, SimpleGrid, Stack, Text, TextInput, Textarea } from "@mantine/core";
 import { IconCopy, IconMail, IconPencil, IconPhone, IconPlus, IconTrash, IconWorld } from "@tabler/icons-react";
 import { call } from "../api";
-import type { Appliance, MaintenanceTask, Provider } from "../types";
+import { OfferLine } from "./Offers";
+import type { Appliance, MaintenanceTask, Offer, Provider } from "../types";
 import { Empty, ask, attempt, useApp, useData } from "../ui";
 import { TRADES, ageYears, applianceInfo, tradeEmoji } from "./homeUtil";
 
@@ -59,7 +60,7 @@ export function ContactButtons({ p, size = "compact-sm" }: { p: Provider; size?:
  * Write a request for a quote. The person chooses each detail to include and sends the text themselves.
  * The app sends nothing.
  */
-export function QuoteDialog({ appliance, replacement, providers, onClose }: { appliance: Appliance; replacement?: string; providers: Provider[]; onClose: () => void }) {
+export function QuoteDialog({ appliance, replacement, providers, installers, onClose }: { appliance: Appliance; replacement?: string; providers: Provider[]; installers?: Offer[]; onClose: () => void }) {
   const { settings } = useApp();
   const [to, setTo] = useState<string | null>(appliance.providerId);
   const [kind, setKind] = useState(replacement ? "replace" : "repair");
@@ -106,6 +107,13 @@ export function QuoteDialog({ appliance, replacement, providers, onClose }: { ap
         <Textarea label="Anything to add" placeholder="The problem, the access, the days that suit you…" autosize minRows={2} value={extra} onChange={(e) => setExtra(e.currentTarget.value)} />
         <Card withBorder p="sm" style={{ whiteSpace: "pre-wrap", fontSize: 14 }}>{text}</Card>
         <Text size="xs" c="dimmed">The app sends nothing. You send this text yourself, so you decide who sees it.</Text>
+        {(installers?.length ?? 0) > 0 && (
+          <Box>
+            <Text size="sm" fw={600} mb={6}>Installers to ask</Text>
+            <Stack gap={4}>{installers!.map((o) => <OfferLine key={o.id} offer={o} />)}</Stack>
+            <Text size="xs" c="dimmed" mt={4}>These installers paid to appear here. The app tells them nothing about you.</Text>
+          </Box>
+        )}
         <Group justify="flex-end">
           <CopyButton value={text}>
             {({ copied, copy }) => <Button variant="default" leftSection={<IconCopy size={16} />} onClick={copy}>{copied ? "Copied" : "Copy the text"}</Button>}

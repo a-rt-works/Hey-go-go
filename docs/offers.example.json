@@ -1,0 +1,9 @@
+{
+  "updated": "2026-12-01",
+  "clickUrl": "https://your-server.example/offers/tap",
+  "offers": [
+    { "id": "hpwh-warmco", "kind": "product", "vendor": "Warm Co (example)", "title": "Heat pump water heater, 50 gallon", "text": "Uses about a third of the energy of a gas tank.", "url": "https://example.com/heat-pump-water-heater", "categories": ["Water heater"], "fuels": ["gas", "oil"], "minAge": 8, "regions": ["US"] },
+    { "id": "induction-brightcook", "kind": "product", "vendor": "BrightCook (example)", "title": "Induction range, 30 inch", "text": "Boils water in half the time.", "url": "https://example.com/induction-range", "categories": ["Stove, oven or cooktop"], "fuels": ["gas"], "regions": ["US"] },
+    { "id": "install-plumbright", "kind": "installer", "vendor": "PlumbRight (example)", "title": "Water heater installers near you", "text": "Free quote in two days.", "url": "https://example.com/installers", "categories": ["Water heater"], "regions": ["US"] }
+  ]
+}

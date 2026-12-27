@@ -1,6 +1,6 @@
 import { AppShell, Box, Group, NavLink, ScrollArea, Stack, Text, UnstyledButton } from "@mantine/core";
 import {
-  IconBarbell, IconBolt, IconCalendarEvent, IconCalendarMonth, IconChartLine, IconChefHat, IconDots, IconFolder, IconHome, IconReceipt, IconSettings,
+  IconBarbell, IconBolt, IconCar, IconCreditCard, IconUsersGroup, IconCalendarEvent, IconCalendarMonth, IconChartLine, IconChefHat, IconDots, IconFolder, IconHome, IconReceipt, IconSettings,
   IconShoppingCart, IconStar, IconTool, IconToolsKitchen2,
 } from "@tabler/icons-react";
 import { useMediaQuery } from "@mantine/hooks";
@@ -25,6 +25,10 @@ import Appliances from "./pages/Appliances";
 import Calendar from "./pages/Calendar";
 import Energy from "./pages/Energy";
 import Papers from "./pages/Papers";
+import Family from "./pages/Family";
+import Bills from "./pages/Bills";
+import Cars from "./pages/Cars";
+import { PairRoute } from "./pages/Pairing";
 import More, { type NavItem } from "./pages/More";
 
 const NAV: NavItem[] = [
@@ -36,11 +40,14 @@ const NAV: NavItem[] = [
   { path: "food", label: "Food log", icon: IconToolsKitchen2, section: "Food" },
   { path: "train", label: "Training", icon: IconBarbell, section: "Fitness" },
   { path: "progress", label: "Progress", icon: IconChartLine, section: "Fitness" },
-  { path: "chores", label: "Chores & rewards", icon: IconStar, section: "Home" },
+  { path: "family", label: "To-dos & dates", icon: IconUsersGroup, section: "Family" },
+  { path: "chores", label: "Chores & rewards", icon: IconStar, section: "Family" },
+  { path: "bills", label: "Bills", icon: IconCreditCard, section: "Home" },
   { path: "home", label: "Maintenance", icon: IconTool, section: "Home" },
   { path: "appliances", label: "Appliances", icon: IconReceipt, section: "Home" },
   { path: "energy", label: "Energy & utilities", icon: IconBolt, section: "Home" },
   { path: "papers", label: "Papers", icon: IconFolder, section: "Home" },
+  { path: "cars", label: "Cars & pets", icon: IconCar, section: "Home" },
   { path: "settings", label: "Settings", icon: IconSettings, section: "Household" },
 ];
 // The phone tab bar. "More" lists every other screen.
@@ -70,6 +77,9 @@ function Page() {
     case "calendar": return <Calendar />;
     case "energy": return <Energy />;
     case "papers": return <Papers />;
+    case "family": return <Family />;
+    case "bills": return <Bills />;
+    case "cars": return <Cars />;
     case "more": return <More items={NAV.filter((n) => !TABS.includes(n.path))} />;
     case "settings": return <SettingsPage />;
     default: return <Today />;
@@ -82,6 +92,7 @@ function Shell() {
   const head = route[0] ?? "";
   const mobile = useMediaQuery("(max-width: 48em)") ?? false;
 
+  if (head === "pair") return <PairRoute code={route[1]} />;
   if (members.length === 0) return <Onboarding />;
   if (head === "run") return <Runner workoutId={route[1]} />;
 

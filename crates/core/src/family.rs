@@ -52,6 +52,17 @@ pub fn yearly_cost(bill: &Value) -> f64 {
     bill["amount"].as_f64().unwrap_or(0.0) * per_year
 }
 
+// ---------------- bin days ----------------
+
+/// The bins that are collected on a day.
+pub fn bins_on(bins: &[crate::reminders::Bin], day: NaiveDate) -> Vec<String> {
+    bins.iter()
+        .filter(|b| !b.name.trim().is_empty())
+        .filter(|b| dates::parse(&b.next).is_ok_and(|first| (day - first).num_days().rem_euclid(7 * b.every_weeks.clamp(1, 8)) == 0))
+        .map(|b| b.name.trim().to_string())
+        .collect()
+}
+
 // ---------------- dates for the calendar and the reminders ----------------
 
 struct Dated {
@@ -70,6 +81,16 @@ struct Dated {
 fn dated(c: &Connection, from: NaiveDate, to: NaiveDate) -> Result<Vec<Dated>> {
     let mut out = vec![];
     let within = |d: NaiveDate| d >= from && d <= to;
+
+    let bins = crate::store::get_settings(c)?.notifications.bins;
+    let mut day = from;
+    while !bins.is_empty() && day <= to && (day - from).num_days() < 800 {
+        let names = bins_on(&bins, day);
+        if !names.is_empty() {
+            out.push(Dated { date: day, kind: "bin", title: format!("Bin day: {}", names.join(", ")), detail: String::new(), member_id: None, link: "/home?tab=bins", warn_days: 0, key: String::new() });
+        }
+        day += Duration::days(1);
+    }
 
     for b in generic::list(c, "bills", None, "name")? {
         let Some(mut d) = date(&b, "nextDue") else { continue };
@@ -146,6 +167,10 @@ pub fn calendar(c: &Connection, from: NaiveDate, to: NaiveDate) -> Result<Vec<Ca
 pub fn reminders(c: &Connection, day: NaiveDate, bills: bool, family: bool) -> Result<Vec<(String, String, String)>> {
     let mut out = vec![];
     for d in dated(c, day, day + Duration::days(14))? {
+        // Bin days have their own reminder, the evening before.
+        if d.kind == "bin" {
+            continue;
+        }
         if (d.kind == "bill") != bills && (d.kind != "bill") != family {
             continue;
         }

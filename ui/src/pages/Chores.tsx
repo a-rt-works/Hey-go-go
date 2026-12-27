@@ -5,6 +5,7 @@ import {
 } from "@mantine/core";
 import { IconCamera, IconCheck, IconGift, IconLock, IconPencil, IconPlus, IconStarFilled, IconTrash, IconX } from "@tabler/icons-react";
 import { call, setSessionPin } from "../api";
+import { JobsCard, ReadingCard } from "./ChoreExtras";
 import type { Chore, ChoreAudience, ChoreBoard, ChoreFrequency, Member, MemberPoints, PointEntry, Reward, RewardSettings } from "../types";
 import { Avatar, Empty, PageHeader, ask, attempt, toast, unlockAdult, useApp, useData, usePinUnlocked } from "../ui";
 import { relDay } from "../util";
@@ -282,6 +283,7 @@ export default function Chores() {
         <Tabs.List mb="lg">
           <Tabs.Tab value="today">Chores</Tabs.Tab>
           <Tabs.Tab value="rewards">Rewards</Tabs.Tab>
+          <Tabs.Tab value="extras">Jobs & reading</Tabs.Tab>
           <Tabs.Tab value="history">History</Tabs.Tab>
           {adult && <Tabs.Tab value="setup">Set up</Tabs.Tab>}
         </Tabs.List>
@@ -382,6 +384,13 @@ export default function Chores() {
               </SimpleGrid>
             )}
           </Stack>
+        </Tabs.Panel>
+
+        <Tabs.Panel value="extras">
+          <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
+            <JobsCard adult={adult} onChange={reload} />
+            <ReadingCard adult={adult} onChange={reload} />
+          </SimpleGrid>
         </Tabs.Panel>
 
         <Tabs.Panel value="rewards">
@@ -498,6 +507,8 @@ export default function Chores() {
                       label="An adult approves chores" description="A chore that a child ticks off waits for an adult. A chore that an adult ticks off counts at once." />
                     <NumberInput w={220} label="Points for a finished workout" description="For children. Enter 0 to turn this off." min={0} max={1000}
                       value={settings.rewards.workoutPoints} onBlur={(e) => { const n = Number(e.currentTarget.value) || 0; if (n !== settings.rewards.workoutPoints) saveRules({ ...settings.rewards, workoutPoints: n }); }} />
+                    <NumberInput w={220} label="Points for 10 minutes of reading" description="For children. Enter 0 to turn this off." min={0} max={100}
+                      defaultValue={rules.readingPoints ?? 0} onBlur={(e) => { const n = Number(e.currentTarget.value) || 0; if (n !== rules.readingPoints) saveRules({ ...rules, readingPoints: n }); }} />
                     <NumberInput w={220} label="Allowance: money for one point" description="Enter 0 for no allowance. Set the money sign in Settings." min={0} step={0.01} decimalScale={3}
                       prefix={settings.currency} defaultValue={rules.pointValue} onBlur={(e) => { const n = Number(e.currentTarget.value.replace(/[^0-9.]/g, "")) || 0; if (n !== rules.pointValue) saveRules({ ...rules, pointValue: n }); }} />
                   </Stack>

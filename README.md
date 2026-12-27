@@ -75,6 +75,26 @@ Your data stays on your own devices. There are no accounts and no tracking.
   - **Inventory report**: A list by room with serial numbers and prices, for your insurance company. You can print it or save it as a PDF.
 - **Energy and utilities**: Enter your country and energy prices. Record meter readings and bills for electricity, gas and water, and see each one by month.
 - **Household papers**: Keep insurance policies, inspection reports, paint colours and other papers, with or without a file. The app reminds you 30 days before a paper ends.
+- **Solar and file import**: Record what your solar panels made, and see it next to the electricity you bought. Import a CSV file from your energy company. The app adds the rows up by month.
+- **Bills and subscriptions**: Enter each bill with its amount and due date. Mark a bill as paid, and the app moves it to its next date. The app shows what everything costs in a year.
+- **Home projects**: Record each renovation with its cost, its provider and its photos.
+- **Bin days**: Enter one collection day for each bin. The app reminds you the evening before.
+- **Cars and pets**: Keep the insurance, inspection, service and tyre dates for each vehicle. Keep vet visits, vaccines and medicine for each pet.
+- **Sponsored suggestions**: Vendors can pay to suggest a replacement appliance or an installer. Each suggestion carries the mark "Ad". See [Sponsored suggestions](#sponsored-suggestions).
+
+### Family
+- **To-do list**: One shared list. Give a to-do to one person, and add a date to get a reminder.
+- **Dates**: Birthdays, school dates and appointments. A birthday repeats every year.
+- **Calendar export**: Save the family calendar as a file for Apple Calendar, Google Calendar or Outlook. The household server also offers the calendar as a link that stays up to date.
+- **Emergency sheet**: Where the water valve, the gas valve and the fuse box are, and who to call. Print it.
+- **Sitter sheet**: Phone numbers, allergies, bedtimes and house rules for one evening. Print it.
+- **Extra jobs**: One-time jobs for extra points. The first child to take a job has it.
+- **Reading log**: Record reading time. Children earn points for each 10 minutes.
+
+### Pantry
+- Add a use-by date to food. The app shows what to use soon, and it warns you two days before.
+- Read a barcode with the camera, or type its number. The app asks Open Food Facts, a public product list, for the name. It sends the barcode number and nothing else.
+- Ask Claude what you can cook from the pantry. The app sends the food names and your recipe titles.
 
 ### Reminders
 The app sends system notifications from your plan and your home tasks. You choose which ones and when:
@@ -88,6 +108,10 @@ The app sends system notifications from your plan and your home tasks. You choos
 - A home maintenance task on the day it is due, then once a week while it is late
 - A warranty that ends in 30 days
 - Daily chores that a child has not done yet
+- A bill, three days before it is due and on the day
+- Family dates, to-dos, car dates and pet dates
+- Bin day, the evening before
+- Food in the pantry that reaches its use-by date in two days
 
 On a Mac, the app must be open, even in the background, to send reminders.
 
@@ -95,6 +119,9 @@ On a Mac, the app must be open, even in the background, to send reminders.
 - Each family member has their own avatar, nutrition targets and kettlebell weights. The app is built for two adults and two kids.
 - Export and restore a JSON backup.
 - Optional household server to share one database between devices.
+- Optional cloud sync with no computer at home. See [`cloud/README.md`](cloud/README.md).
+- Add a new device with a QR code.
+- The household settings sync between devices, and the app stores the parent PIN in a scrambled form.
 
 ## Screens
 
@@ -116,6 +143,12 @@ The home screens:
 | ![Appliance](docs/screenshots/25-appliance-detail.png) | ![Replacement plan](docs/screenshots/29-replacement-plan.png) |
 | ![Maintenance costs](docs/screenshots/28-costs.png) | ![Energy and utilities](docs/screenshots/30-energy.png) |
 | ![Household papers](docs/screenshots/31-papers.png) | ![Pantry](docs/screenshots/32-pantry.png) |
+| ![Bills](docs/screenshots/33-bills.png) | ![To-do list](docs/screenshots/34-todos.png) |
+| ![Dates](docs/screenshots/35-dates.png) | ![Emergency sheet](docs/screenshots/36-emergency-sheet.png) |
+| ![Cars](docs/screenshots/37-cars.png) | ![Pets](docs/screenshots/38-pets.png) |
+| ![Home projects](docs/screenshots/39-projects.png) | ![Extra jobs and reading](docs/screenshots/40-jobs-reading.png) |
+| ![Pantry dates](docs/screenshots/41-pantry-dates.png) | ![Sponsored suggestions](docs/screenshots/42-sponsored.png) |
+| ![Solar](docs/screenshots/43-solar.png) | ![Add a device](docs/screenshots/44-pairing.png) |
 | ![Family calendar](docs/screenshots/27-calendar.png) | |
 
 On a phone:
@@ -210,6 +243,34 @@ You can also set the password with the `HGG_PASSWORD` environment variable.
 The password travels as plain text over `http`. Run the server on your home network, on a private network such as Tailscale, or behind `https`.
 Without a password, anyone on the network can read your data.
 
+**Add a device with a QR code.** On a device that already uses the server, open **Settings → Sync between devices → Add another device**. On the new device, choose **Join a household** and read the code. The code holds the server address and the password.
+
+**What syncs.** All lists sync. The household settings sync too: the name, the units, the reminder times, the reward rules, the energy prices and the parent PIN. The Claude API key, the voice and the server address stay on each device.
+
+**No computer at home.** The [`cloud`](cloud/README.md) folder holds a small sync server for a free Cloudflare account. Each family runs it in its own account. I tested its sync rules on a local computer, and not on Cloudflare itself.
+
+**Calendar link.** The server offers the family calendar at `/calendar.ics`. With a password, add `?key=your password` to the address.
+
+## Sponsored suggestions
+
+The app can show paid suggestions from vendors in the replacement plan and in the quote request. The design keeps household data private:
+
+1. The app downloads one public list of offers. Every household gets the same list.
+2. The device matches the list against its own appliances: by type, fuel, age and country.
+3. Each suggestion carries the mark "Ad".
+4. A tap on a suggestion can report the offer's id, so a vendor can count taps. The report holds nothing else.
+
+The household enters the address of the list in **Settings → Sponsored suggestions**, and can turn the feature off there. With no address, the app shows no suggestions.
+
+[`docs/offers.example.json`](docs/offers.example.json) shows the format. The household server can hand out a list and count taps:
+
+```bash
+cargo run --release -p hgg-server -- --db ~/hey-go-go.db --offers offers.json
+# The list:        GET  /offers.json
+# One tap:         POST /offers/tap   {"id": "offer id"}
+# Totals by offer: GET  /offers/taps
+```
+
 ## iOS (iPhone Simulator)
 
 You need Xcode with the iOS platform, plus CocoaPods.
@@ -247,11 +308,9 @@ npx tauri android dev
 
 ## Roadmap
 
-- A hosted sync option, so a family needs no computer that stays on. Each family would keep its data in its own free cloud account, such as Cloudflare.
-- Pairing new devices with a QR code.
 - Apple Health and Android Health Connect: read weight and workouts, and write finished workouts and meals.
 - Recipe photos from the phone camera.
-- Sponsored replacement suggestions from vendors, clearly marked as ads. The first focus is replacing gas appliances with electric ones. The app would match suggestions on the device, so household data stays private.
+- A public offer list and a way for vendors to buy a place on it.
 - A possible new name and home at our.homes.
 
 ## Development
