@@ -1,17 +1,18 @@
 // The home energy profile, and the meter readings and bills for electricity, gas and water.
 import { useMemo, useState } from "react";
 import { BarChart } from "@mantine/charts";
-import { ActionIcon, Anchor, Button, Card, Group, NumberInput, SegmentedControl, Select, SimpleGrid, Stack, Switch, Table, Text, TextInput } from "@mantine/core";
-import { IconPlus, IconTrash } from "@tabler/icons-react";
+import { ActionIcon, Anchor, Button, Card, FileButton, Group, Modal, NumberInput, SegmentedControl, Select, SimpleGrid, Stack, Switch, Table, Text, TextInput } from "@mantine/core";
+import { IconPlus, IconTrash, IconUpload } from "@tabler/icons-react";
 import { call } from "../api";
 import type { EnergySettings, Utility, UtilityEntry } from "../types";
-import { Empty, PageHeader, attempt, useApp, useData } from "../ui";
+import { Empty, PageHeader, attempt, toast, useApp, useData } from "../ui";
 import { fullDate, parseDate, today } from "../util";
 import { DateInput } from "./DateInput";
-import { REGIONS, TYPICAL_HEAT_KWH, wholeMoney } from "./homeUtil";
+import { REGIONS, TYPICAL_HEAT_KWH, parseUsageCsv, wholeMoney } from "./homeUtil";
 
 const UTILITIES: { value: Utility; label: string; emoji: string }[] = [
   { value: "electricity", label: "Electricity", emoji: "⚡" }, { value: "gas", label: "Gas", emoji: "🔥" }, { value: "water", label: "Water", emoji: "🚰" },
+  { value: "solar", label: "Solar made", emoji: "☀️" },
 ];
 
 /** Each entry with the amount used: the entered amount, or the difference from the reading before. */
@@ -72,7 +73,38 @@ export default function Energy() {
   const [x, setX] = useState<{ utility: Utility; date: string; reading: number | string; usage: number | string; cost: number | string }>({ utility: "electricity", date: today(), reading: "", usage: "", cost: "" });
 
   const rows = useMemo(() => withUsage(data ?? []), [data]);
-  const unit = (u: Utility) => (u === "electricity" ? "kWh" : u === "gas" ? (settings.energy.gasUnit === "m3" ? "m³" : settings.energy.gasUnit) : "m³");
+  const [importing, setImporting] = useState<{ rows: { date: string; usage: number }[]; skipped: number; column: string; utility: Utility } | null>(null);
+  const pickCsv = async (f: File | null) => {
+    if (!f) return;
+    const parsed = parseUsageCsv(await f.text());
+    if (parsed.rows.length === 0) return toast("The app found no dates and numbers in this file. It needs a CSV file with a date column and a usage column.", true);
+    setImporting({ ...parsed, utility: /solar|pv|generat|production/i.test(`${f.name} ${parsed.column}`) ? "solar" : /gas/i.test(f.name) ? "gas" : /water/i.test(f.name) ? "water" : "electricity" });
+  };
+  const runImport = async () => {
+    if (!importing) return;
+    const have = new Set((data ?? []).filter((r) => r.utility === importing.utility).map((r) => r.date));
+    const fresh = importing.rows.filter((r) => !have.has(r.date));
+    const done = await attempt(async () => {
+      for (const r of fresh) await call("utilities.save", { entry: { utility: importing.utility, date: r.date, reading: null, usage: r.usage, cost: null, notes: "Imported from a file" } });
+      return fresh.length;
+    });
+    if (done !== undefined) { toast(`Added ${done} month${done === 1 ? "" : "s"}${fresh.length < importing.rows.length ? `. ${importing.rows.length - fresh.length} were already there.` : ""}`); setImporting(null); reload(); }
+  };
+  // Solar production next to the electricity bought, month by month.
+  const solar = useMemo(() => {
+    const sum = (u: Utility) => {
+      const m = new Map<string, number>();
+      for (const r of withUsage(data ?? [])) if (r.utility === u && r.used != null) m.set(r.date.slice(0, 7), (m.get(r.date.slice(0, 7)) ?? 0) + r.used);
+      return m;
+    };
+    const made = sum("solar"), bought = sum("electricity");
+    const months = [...made.keys()].filter((k) => bought.has(k)).sort().slice(-18);
+    return {
+      points: months.map((k) => ({ month: parseDate(`${k}-01`).toLocaleDateString(undefined, { month: "short", year: "2-digit" }), value: Math.round((made.get(k)! / Math.max(1, made.get(k)! + bought.get(k)!)) * 100) })),
+      made: months.reduce((n, k) => n + made.get(k)!, 0), bought: months.reduce((n, k) => n + bought.get(k)!, 0),
+    };
+  }, [data]);
+  const unit = (u: Utility) => (u === "electricity" || u === "solar" ? "kWh" : u === "gas" ? (settings.energy.gasUnit === "m3" ? "m³" : settings.energy.gasUnit) : "m³");
   const num = (v: number | string) => (v === "" ? null : Number(v));
   const add = async () => {
     const entry = { utility: x.utility, date: x.date, reading: num(x.reading), usage: num(x.usage), cost: num(x.cost), notes: "" };
@@ -105,7 +137,12 @@ export default function Energy() {
             <NumberInput w={120} label="Cost" min={0} decimalScale={2} prefix={settings.currency} value={x.cost} onChange={(v) => setX({ ...x, cost: v })} />
             <Button leftSection={<IconPlus size={16} />} disabled={x.reading === "" && x.usage === "" && x.cost === ""} onClick={add}>Add</Button>
           </Group>
-          <Text size="xs" c="dimmed" mt={8}>Enter a reading, an amount used or a cost. With two readings, the app works out the amount used.</Text>
+          <Group justify="space-between" mt={8} gap="xs">
+            <Text size="xs" c="dimmed" style={{ flex: 1, minWidth: 220 }}>Enter a reading, an amount used or a cost. With two readings, the app works out the amount used. For solar, enter what the panels made.</Text>
+            <FileButton accept=".csv,text/csv,text/plain" onChange={pickCsv}>
+              {(props) => <Button size="compact-sm" variant="light" leftSection={<IconUpload size={14} />} {...props}>Import a file from your energy company</Button>}
+            </FileButton>
+          </Group>
         </Card>
 
         {data && rows.length === 0 ? (
@@ -133,6 +170,18 @@ export default function Energy() {
                 </Card>
               ))}
             </SimpleGrid>
+            {solar.points.length > 0 && (
+              <Card>
+                <Group justify="space-between" mb={4}>
+                  <Text fw={800}>☀️ Solar share of your electricity · %</Text>
+                  <Text size="sm" c="dimmed">{Math.round(solar.made).toLocaleString()} kWh made · {Math.round(solar.bought).toLocaleString()} kWh bought</Text>
+                </Group>
+                <Text size="sm" c="dimmed" mb="md">For each month: what the panels made, as a share of that amount plus the electricity you bought.</Text>
+                <BarChart h={200} data={solar.points} dataKey="month" series={[{ name: "value", label: "Solar share", color: "orange.6" }]} yAxisProps={{ domain: [0, 100] }}
+                  tickLine="none" gridAxis="x" withTooltip barChartProps={{ barCategoryGap: "22%" }} barProps={{ radius: [4, 4, 0, 0], maxBarSize: 36 }} valueFormatter={(v) => `${v}%`} />
+                <Text size="xs" c="dimmed" mt={8}>This is a rough picture. The app does not know how much solar power you sent back to the grid.</Text>
+              </Card>
+            )}
             <Card>
               <Text fw={800} mb="xs">All entries</Text>
               <Table.ScrollContainer minWidth={520}>
@@ -161,6 +210,25 @@ export default function Energy() {
           </>
         )}
       </Stack>
+      {importing && (
+        <Modal opened onClose={() => setImporting(null)} title={<Text fw={800} fz="lg">Import from a file</Text>}>
+          <Stack>
+            <Text size="sm">The app read the column “{importing.column}” and added the rows up by month. It found {importing.rows.length} month{importing.rows.length === 1 ? "" : "s"}{importing.skipped ? ` and skipped ${importing.skipped} rows it could not read` : ""}.</Text>
+            <Select label="These numbers are" allowDeselect={false} value={importing.utility} onChange={(v) => v && setImporting({ ...importing, utility: v as Utility })}
+              data={UTILITIES.map((u) => ({ value: u.value, label: `${u.emoji} ${u.label}, in ${unit(u.value)}` }))} />
+            <Table verticalSpacing={3} fz="sm">
+              <Table.Tbody>
+                {importing.rows.slice(-6).map((r) => <Table.Tr key={r.date}><Table.Td>{month(r.date)}</Table.Td><Table.Td ta="right">{r.usage.toLocaleString()} {unit(importing.utility)}</Table.Td></Table.Tr>)}
+              </Table.Tbody>
+            </Table>
+            {importing.rows.length > 6 && <Text size="xs" c="dimmed">The table shows the last 6 months.</Text>}
+            <Group justify="flex-end">
+              <Button variant="default" onClick={() => setImporting(null)}>Cancel</Button>
+              <Button onClick={runImport}>Add {importing.rows.length} month{importing.rows.length === 1 ? "" : "s"}</Button>
+            </Group>
+          </Stack>
+        </Modal>
+      )}
     </>
   );
 }

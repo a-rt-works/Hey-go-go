@@ -1,19 +1,60 @@
 // One calendar for the household: meals, training, home tasks and the dates that end.
 import { useState } from "react";
-import { ActionIcon, Badge, Box, Button, Card, Chip, Group, Stack, Text, UnstyledButton } from "@mantine/core";
-import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
+import { ActionIcon, Badge, Box, Button, Card, Chip, Code, CopyButton, Group, Modal, Stack, Text, UnstyledButton } from "@mantine/core";
+import { IconCalendarShare, IconChevronLeft, IconChevronRight, IconDownload } from "@tabler/icons-react";
 import { useMediaQuery } from "@mantine/hooks";
 import type { CalendarEvent } from "../types";
-import { Avatar, Empty, PageHeader, navigate, useApp, useData } from "../ui";
+import { Avatar, Empty, PageHeader, attempt, navigate, useApp, useData } from "../ui";
+import { call, isTauri, serverPassword, serverUrl } from "../api";
+import { saveTextFile } from "./homeUtil";
 import { addDays, fmtDate, longDate, parseDate, today } from "../util";
 
 const KINDS: { value: CalendarEvent["kind"]; label: string; emoji: string }[] = [
   { value: "meal", label: "Meals", emoji: "🍲" }, { value: "workout", label: "Training", emoji: "💪" }, { value: "maintenance", label: "Home tasks", emoji: "🧰" },
   { value: "warranty", label: "Warranties", emoji: "🛡️" }, { value: "paper", label: "Papers", emoji: "📄" },
+  { value: "event", label: "Dates", emoji: "📌" }, { value: "todo", label: "To-dos", emoji: "✅" }, { value: "bill", label: "Bills", emoji: "💳" },
+  { value: "bin", label: "Bin days", emoji: "🗑️" }, { value: "car", label: "Cars", emoji: "🚗" }, { value: "pet", label: "Pets", emoji: "🐾" },
 ];
 const emoji = (kind: string) => KINDS.find((k) => k.value === kind)?.emoji ?? "•";
 
+/** Two ways to put the family calendar into a phone's or a computer's calendar app. */
+function ShareDialog({ onClose }: { onClose: () => void }) {
+  // In a browser with no server address, the page itself comes from the household server.
+  const base = serverUrl() || (isTauri() ? "" : location.origin);
+  const feed = base ? `${base.replace(/^http/, "webcal")}/calendar.ics${serverPassword(base) ? `?key=${encodeURIComponent(serverPassword(base))}` : ""}` : "";
+  const download = async () => {
+    const r = await attempt(() => call<{ ics: string }>("calendar.ics"));
+    if (r) saveTextFile("family-calendar.ics", "text/calendar", r.ics);
+  };
+  return (
+    <Modal opened onClose={onClose} title={<Text fw={800} fz="lg">Send to a calendar app</Text>}>
+      <Stack>
+        <Box>
+          <Text fw={700}>A file, one time</Text>
+          <Text size="sm" c="dimmed" mb="xs">The file holds the last 30 days and the next year. Open the file to add the dates to Apple Calendar, Google Calendar or Outlook. Later changes need a new file.</Text>
+          <Button variant="light" leftSection={<IconDownload size={16} />} onClick={download}>Save the calendar file</Button>
+        </Box>
+        <Box>
+          <Text fw={700}>A link that stays up to date</Text>
+          {feed ? (
+            <>
+              <Text size="sm" c="dimmed" mb="xs">Your household server offers the calendar at this address. Add the address to your calendar app as a subscription.</Text>
+              <Code block style={{ wordBreak: "break-all", whiteSpace: "pre-wrap" }}>{feed}</Code>
+              <Group mt="xs" gap="xs">
+                <CopyButton value={feed}>{({ copied, copy }) => <Button size="compact-sm" variant="default" onClick={copy}>{copied ? "Copied" : "Copy the address"}</Button>}</CopyButton>
+                <Button size="compact-sm" variant="default" component="a" href={feed}>Open in the calendar app</Button>
+              </Group>
+              {serverPassword(base) && <Text size="xs" c="dimmed" mt="xs">The address holds the server password. Share it only with your family.</Text>}
+            </>
+          ) : <Text size="sm" c="dimmed">This needs the household server. Set the server up in Settings, under “Sync between devices”.</Text>}
+        </Box>
+      </Stack>
+    </Modal>
+  );
+}
+
 export default function Calendar() {
+  const [sharing, setSharing] = useState(false);
   const { settings, memberById } = useApp();
   const mobile = useMediaQuery("(max-width: 48em)") ?? false;
   const [month, setMonth] = useState(today().slice(0, 7));
@@ -49,9 +90,10 @@ export default function Calendar() {
 
   return (
     <>
-      <PageHeader title="Family calendar" sub="Meals, training and home tasks in one place"
+      <PageHeader title="Family calendar" sub="Meals, training, dates, bills and home tasks in one place"
         right={
           <Group gap="xs">
+            <Button variant="default" size="compact-sm" leftSection={<IconCalendarShare size={15} />} onClick={() => setSharing(true)}>Send to my phone's calendar</Button>
             <ActionIcon variant="default" size="lg" onClick={() => move(-1)} aria-label="Month before"><IconChevronLeft size={18} /></ActionIcon>
             <Text fw={750} w={150} ta="center">{title}</Text>
             <ActionIcon variant="default" size="lg" onClick={() => move(1)} aria-label="Next month"><IconChevronRight size={18} /></ActionIcon>
@@ -108,6 +150,7 @@ export default function Calendar() {
           ))}
         </Stack>
       )}
+      {sharing && <ShareDialog onClose={() => setSharing(false)} />}
     </>
   );
 }

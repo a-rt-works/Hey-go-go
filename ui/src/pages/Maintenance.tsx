@@ -3,6 +3,7 @@ import { BarChart } from "@mantine/charts";
 import { ActionIcon, Badge, Box, Button, Card, Group, Menu, Modal, NumberInput, Select, SimpleGrid, Stack, Table, Tabs, Text, TextInput, Textarea } from "@mantine/core";
 import { IconCheck, IconDots, IconPencil, IconPlus, IconTrash, IconCalendarCheck } from "@tabler/icons-react";
 import { call } from "../api";
+import { BinsPanel, ProjectsPanel } from "./Projects";
 import type { Appliance, EveryUnit, MaintenanceLog, MaintenanceTask, Provider } from "../types";
 import { Avatar, Empty, PageHeader, ask, attempt, navigate, query, toast, useApp, useData } from "../ui";
 import { fullDate, today } from "../util";
@@ -292,8 +293,12 @@ export default function Maintenance() {
           <Tabs.Tab value="tasks">Tasks</Tabs.Tab>
           <Tabs.Tab value="costs">Costs</Tabs.Tab>
           <Tabs.Tab value="providers">Providers</Tabs.Tab>
+          <Tabs.Tab value="projects">Projects</Tabs.Tab>
+          <Tabs.Tab value="bins">Bin days</Tabs.Tab>
         </Tabs.List>
       </Tabs>
+      {tab === "projects" && <ProjectsPanel providers={providers.data ?? []} />}
+      {tab === "bins" && <BinsPanel />}
       {tab === "costs" && <CostsPanel />}
       {tab === "providers" && <ProvidersPanel tasks={list} appliances={appliances.data ?? []} />}
       {tab === "tasks" && <Stack gap="lg">

@@ -48,6 +48,7 @@ pub struct Settings {
     pub notifications: crate::reminders::NotificationSettings,
     pub rewards: crate::rewards::RewardSettings,
     pub energy: crate::extras::EnergySettings,
+    pub offers: crate::offers::OfferSettings,
     /// The money sign the household uses, such as "$" or "£".
     pub currency: String,
     /// Kettlebells the household owns, in kg.

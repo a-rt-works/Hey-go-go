@@ -6,6 +6,7 @@ import {
 } from "@mantine/core";
 import { IconAlertTriangle, IconBolt, IconDownload, IconExternalLink, IconMessage2, IconPaperclip, IconPlus, IconPrinter, IconSearch, IconSparkles, IconTool, IconTrash } from "@tabler/icons-react";
 import { call } from "../api";
+import { OfferLine, useOffers } from "./Offers";
 import type { Appliance, DocKind, Fuel, HomeDocument, MaintenanceTask, Provider, Recall, ReceiptFields } from "../types";
 import { Empty, PageHeader, ask, attempt, navigate, query, toast, useApp, useData } from "../ui";
 import { parseDate, fmtDate, fullDate, today } from "../util";
@@ -80,6 +81,7 @@ function ApplianceEditor({ appliance, tasks, providers, onProviders, onClose }: 
   const linked = tasks.filter((t) => t.applianceId === appliance.id && appliance.id);
   const note = replacementNote(x);
   const cost = runningCost(x, settings.energy);
+  const offers = useOffers();
   const provider = providers.find((p) => p.id === x.providerId);
   const hasClaude = !!settings.hasAi;
   const ideas = (APPLIANCE_TASKS[x.category] ?? []).filter((tpl) => !addedTasks.includes(tpl.name) && !linked.some((t) => t.name.toLowerCase() === tpl.name.toLowerCase()));
@@ -316,7 +318,7 @@ function ApplianceEditor({ appliance, tasks, providers, onProviders, onClose }: 
         </Group>
       </Stack>
       {viewing && <DocViewer doc={viewing} onClose={() => setViewing(null)} />}
-      {quote && <QuoteDialog appliance={x} replacement={burnsFuel(x) ? applianceInfo(x.category).electric : undefined} providers={providers} onClose={() => setQuote(false)} />}
+      {quote && <QuoteDialog installers={offers?.byAppliance[x.id]?.installers} appliance={x} replacement={burnsFuel(x) ? applianceInfo(x.category).electric : undefined} providers={providers} onClose={() => setQuote(false)} />}
       {newProvider && (
         <ProviderEditor provider={blankProvider} onClose={(saved) => { setNewProvider(false); if (saved) { onProviders(); setX((o) => ({ ...o, providerId: saved.id })); } }} />
       )}
@@ -342,6 +344,8 @@ function ReplacementPlan({ all, onOpen }: { all: Appliance[]; onOpen: (a: Applia
   const saving = fuel.reduce((n, a) => n + Math.max(0, runningCost(a, e)?.saving ?? 0), 0);
   const rebates = REBATES[e.region] ?? [];
   const region = REGIONS.find((r) => r.value === e.region);
+  const offers = useOffers();
+  const anyOffer = Object.values(offers?.byAppliance ?? {}).some((o) => o.products.length > 0);
 
   return (
     <Stack gap="lg">
@@ -390,7 +394,8 @@ function ReplacementPlan({ all, onOpen }: { all: Appliance[]; onOpen: (a: Applia
           </Group>
           <Stack gap={0}>
             {planned.filter((p) => p.year === y).map(({ a, cost }) => (
-              <Group key={a.id} py={6} wrap="nowrap" gap="sm" style={{ cursor: "pointer" }} onClick={() => onOpen(a)}>
+              <Box key={a.id}>
+              <Group py={6} wrap="nowrap" gap="sm" style={{ cursor: "pointer" }} onClick={() => onOpen(a)}>
                 <Text fz={22} lh={1}>{applianceInfo(a.category).emoji}</Text>
                 <Box style={{ flex: 1, minWidth: 0 }}>
                   <Text fw={650} truncate>{a.name}</Text>
@@ -401,11 +406,21 @@ function ReplacementPlan({ all, onOpen }: { all: Appliance[]; onOpen: (a: Applia
                 {burnsFuel(a) && <Badge color="yellow">🔥 {a.fuel === "gas" ? "Gas" : "Oil"}</Badge>}
                 <Text size="sm" fw={650} className="nowrap">{cost > 0 ? wholeMoney(cost, settings.currency) : "no cost yet"}</Text>
               </Group>
+              {(offers?.byAppliance[a.id]?.products.length ?? 0) > 0 && (
+                <Stack gap={4} ml={34} mb={8}>{offers!.byAppliance[a.id].products.map((o) => <OfferLine key={o.id} offer={o} />)}</Stack>
+              )}
+              </Box>
             ))}
           </Stack>
         </Card>
       ))}
       {unknown.length > 0 && <Text size="sm" c="dimmed">No purchase date yet: {unknown.map((a) => a.name).join(", ")}.</Text>}
+      {anyOffer && (
+        <Text size="xs" c="dimmed">
+          Lines marked “Ad” are paid suggestions from vendors. Your device chose them from one public list. Nobody learns what you own.{" "}
+          <Anchor size="xs" href="#/settings">Turn them off in Settings</Anchor>
+        </Text>
+      )}
 
       <Card>
         <Text fw={800}>💶 Grants and rebates{region && region.value !== "other" ? ` · ${region.label}` : ""}</Text>

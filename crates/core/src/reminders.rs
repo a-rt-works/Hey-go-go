@@ -10,6 +10,16 @@ use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime, NaiveTime, Weekday};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Bin {
+    pub name: String,
+    /// One collection day. The others follow from it.
+    pub next: String,
+    /// Collected every this many weeks.
+    pub every_weeks: i64,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct NotificationSettings {
@@ -34,6 +44,13 @@ pub struct NotificationSettings {
     pub home_time: String,
     /// A warranty that ends in 30 days.
     pub warranty: bool,
+    /// Bills, three days before and on the day.
+    pub bills: bool,
+    /// Family events, to-dos, car dates, pet dates and food to use soon.
+    pub family: bool,
+    /// The evening before a bin collection.
+    pub bins: Vec<Bin>,
+    pub bins_time: String,
     /// Children with chores still to do today.
     pub chores: bool,
     pub chores_time: String,
@@ -59,6 +76,10 @@ impl Default for NotificationSettings {
             home: true,
             home_time: "09:00".into(),
             warranty: true,
+            bills: true,
+            family: true,
+            bins: vec![],
+            bins_time: "19:00".into(),
             chores: true,
             chores_time: "16:30".into(),
         }
@@ -258,6 +279,17 @@ pub fn upcoming(c: &Connection, from: NaiveDateTime, to: NaiveDateTime) -> Resul
                         format!("{} ends on {}.", p.name, end.format("%-d %B %Y")),
                     );
                 }
+            }
+        }
+
+        let bins = crate::family::bins_on(&s.bins, day + Duration::days(1));
+        if !bins.is_empty() {
+            push(format!("bins:{d}"), day.and_time(time(&s.bins_time, "19:00")), "Bin day tomorrow 🗑️".into(), format!("Put out: {}.", bins.join(", ")));
+        }
+
+        if s.bills || s.family {
+            for (i, (id, title, body)) in crate::family::reminders(c, day, s.bills, s.family)?.into_iter().enumerate() {
+                push(id, day.and_time(time(&s.home_time, "09:00")) + Duration::minutes(15 + i as i64), title, body);
             }
         }
 

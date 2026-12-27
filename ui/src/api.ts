@@ -7,7 +7,7 @@
 type TauriInvoke = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
 let tauriInvoke: TauriInvoke | null | undefined;
 
-const isTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+export const isTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 export function serverUrl(): string {
   return localStorage.getItem("hgg.serverUrl")?.trim().replace(/\/+$/, "") ?? "";
@@ -55,9 +55,9 @@ export async function viaHttp<T>(base: string, cmd: string, args: unknown): Prom
 }
 
 // Commands that change the plan, schedule, logs or settings, so phone reminders need rescheduling.
-const CHANGES_REMINDERS = /^(plan|schedule|food|logs|settings|members|household|data|maintenance|appliances|chores|points|papers)\.(save|delete|generate|copyWeek|logPlanned|logRecipe|setup|import|complete|undo)$/;
+const CHANGES_REMINDERS = /^(plan|schedule|food|logs|settings|members|household|data|maintenance|appliances|chores|points|papers|bills|events|todos|vehicles|petEvents|pantry)\.(save|delete|generate|copyWeek|logPlanned|logRecipe|setup|import|complete|undo|pay|unpay|clearDone)$/;
 // Commands that only read. Every other command changes data, so a sync follows it.
-const READS = /\.(list|get|board|upcoming|summary|export|bootstrap|history|photo|checkPin|checkRecalls|readReceipt|checkClaudeCode|parseIngredients|changes)$/;
+const READS = /\.(list|get|board|upcoming|summary|export|bootstrap|history|photo|checkPin|checkRecalls|readReceipt|checkClaudeCode|parseIngredients|changes|ics|matched|lookupBarcode|suggest|tap)$/;
 
 export async function call<T = unknown>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   const result = await callInner<T>(cmd, args);
@@ -88,18 +88,18 @@ export const setSessionPin = (pin: string) => (pin ? sessionStorage.setItem("hgg
 async function callInner<T>(cmd: string, args: Record<string, unknown>): Promise<T> {
   // Adult-only commands check the PIN in the core. Other commands ignore it.
   const pin = sessionPin();
-  if (pin && /^(chores|rewards|points|settings)\./.test(cmd)) args = { pin, ...args };
+  if (pin && /^(chores|rewards|points|settings|jobs|reading)\./.test(cmd)) args = { pin, ...args };
   const base = serverUrl();
   if (base && serverMode() === "direct") return viaHttp<T>(base, cmd, args);
   return callLocal<T>(cmd, args);
 }
 
 /** Whether a server answers at this address, and whether it asks for a password. */
-export async function testServer(url: string): Promise<{ ok: boolean; needsPassword: boolean }> {
+export async function testServer(url: string): Promise<{ ok: boolean; needsPassword: boolean; syncOnly?: boolean }> {
   try {
     const res = await fetch(`${url.replace(/\/+$/, "")}/health`);
     const text = res.ok ? await res.text() : "";
-    return { ok: res.ok, needsPassword: text.includes("password") };
+    return { ok: res.ok, needsPassword: text.includes("password"), syncOnly: text.includes("sync-only") };
   } catch {
     return { ok: false, needsPassword: false };
   }

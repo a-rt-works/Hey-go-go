@@ -6,7 +6,7 @@
 use anyhow::Result;
 use rusqlite::Connection;
 
-pub const SCHEMA_VERSION: i64 = 4;
+pub const SCHEMA_VERSION: i64 = 5;
 
 const SCHEMA_V1: &str = r#"
 CREATE TABLE IF NOT EXISTS settings (
@@ -315,6 +315,49 @@ CREATE TABLE IF NOT EXISTS sync_log (
 "#;
 
 /// Columns added to existing tables in version 4.
+const SCHEMA_V5: &str = r#"
+-- Settings that every device of the household shares. Sync carries these rows.
+CREATE TABLE IF NOT EXISTS shared_settings (id TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS bills (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', category TEXT NOT NULL DEFAULT 'Other', amount REAL,
+  every_n INTEGER NOT NULL DEFAULT 1, every_unit TEXT NOT NULL DEFAULT 'months', next_due TEXT, autopay BOOL NOT NULL DEFAULT 0,
+  provider_id TEXT, notes TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS bill_log (
+  id TEXT PRIMARY KEY, bill_id TEXT NOT NULL REFERENCES bills(id) ON DELETE CASCADE, date TEXT NOT NULL DEFAULT '', amount REAL,
+  prev_due TEXT, updated_at TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS projects (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'planned', room TEXT NOT NULL DEFAULT '',
+  started TEXT, finished TEXT, cost REAL, provider_id TEXT, notes TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS vehicles (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', emoji TEXT NOT NULL DEFAULT '🚗', make TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT '',
+  year INTEGER, plate TEXT NOT NULL DEFAULT '', odometer REAL, insurance_until TEXT, inspection_until TEXT, service_due TEXT, tyres_due TEXT,
+  notes TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS pets (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', emoji TEXT NOT NULL DEFAULT '🐶', species TEXT NOT NULL DEFAULT '', birthday TEXT,
+  food TEXT NOT NULL DEFAULT '', provider_id TEXT, notes TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS pet_events (
+  id TEXT PRIMARY KEY, pet_id TEXT NOT NULL REFERENCES pets(id) ON DELETE CASCADE, kind TEXT NOT NULL DEFAULT 'vet', name TEXT NOT NULL DEFAULT '',
+  date TEXT, next_due TEXT, notes TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS todos (
+  id TEXT PRIMARY KEY, text TEXT NOT NULL DEFAULT '', member_id TEXT, due TEXT, done BOOL NOT NULL DEFAULT 0, done_at TEXT,
+  created_at TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS events (
+  id TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT '', date TEXT NOT NULL DEFAULT '', time TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT 'other',
+  yearly BOOL NOT NULL DEFAULT 0, member_id TEXT, notes TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS info_sheets (id TEXT PRIMARY KEY, data TEXT NOT NULL DEFAULT '{}', updated_at TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS reading_log (
+  id TEXT PRIMARY KEY, member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE, date TEXT NOT NULL DEFAULT '', minutes INTEGER NOT NULL DEFAULT 0,
+  title TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS jobs (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', emoji TEXT NOT NULL DEFAULT '⭐', points INTEGER NOT NULL DEFAULT 10, claimed_by TEXT,
+  status TEXT NOT NULL DEFAULT 'open', updated_at TEXT NOT NULL DEFAULT '');
+"#;
+
+const COLUMNS_V5: &[(&str, &str, &str)] = &[("papers", "project_id", "TEXT"), ("pantry_items", "use_by", "TEXT")];
+
+/// Tables that joined sync in version 5.
+const SYNC_TABLES_V5: &[&str] = &["shared_settings", "bills", "bill_log", "projects", "vehicles", "pets", "pet_events", "todos", "events", "info_sheets", "reading_log", "jobs"];
+
 const COLUMNS_V4: &[(&str, &str, &str)] = &[
     ("appliances", "provider_id", "TEXT"),
     ("appliances", "replace_cost", "REAL"),
@@ -330,6 +373,7 @@ pub const SYNC_TABLES: &[&str] = &[
     "members", "recipes", "meal_plan", "shopping_items", "food_log", "body_metrics", "workouts", "schedule", "workout_logs",
     "appliances", "documents", "providers", "maintenance_tasks", "maintenance_log", "chores", "rewards", "points",
     "papers", "utility_entries", "pantry_items",
+    "shared_settings", "bills", "bill_log", "projects", "vehicles", "pets", "pet_events", "todos", "events", "info_sheets", "reading_log", "jobs",
 ];
 
 fn add_column(conn: &Connection, table: &str, column: &str, decl: &str) -> Result<()> {
@@ -386,6 +430,18 @@ pub const TABLES: &[&str] = &[
     "papers",
     "utility_entries",
     "pantry_items",
+    "shared_settings",
+    "bills",
+    "bill_log",
+    "projects",
+    "vehicles",
+    "pets",
+    "pet_events",
+    "todos",
+    "events",
+    "info_sheets",
+    "reading_log",
+    "jobs",
 ];
 
 pub fn open(path: &std::path::Path) -> Result<Connection> {
@@ -433,11 +489,19 @@ fn migrate(conn: &Connection) -> Result<()> {
             add_column(conn, table, column, decl)?;
         }
         // Rows that existed before the log did.
-        for t in SYNC_TABLES {
+        for t in SYNC_TABLES.iter().filter(|t| !SYNC_TABLES_V5.contains(t)) {
             let skip = if *t == "workouts" { "WHERE builtin = 0" } else { "" };
             conn.execute_batch(&format!("INSERT OR IGNORE INTO sync_log(tbl, id, op, at) SELECT '{t}', id, 'U', updated_at FROM {t} {skip};"))?;
         }
+    }
+    if version < 5 {
+        conn.execute_batch(SCHEMA_V5)?;
+        for (table, column, decl) in COLUMNS_V5 {
+            add_column(conn, table, column, decl)?;
+        }
         sync_triggers(conn)?;
+        // The household's settings move to the shared table. The parent PIN is stored scrambled from now on.
+        crate::store::share_settings(conn)?;
     }
     if version < SCHEMA_VERSION {
         conn.execute_batch(&format!("PRAGMA user_version = {SCHEMA_VERSION}"))?;

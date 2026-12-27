@@ -344,7 +344,7 @@ export const TRADE_EMOJI: Record<string, string> = {
 export const tradeEmoji = (trade: string) => TRADE_EMOJI[trade] ?? "👷";
 
 export const PAPER_CATEGORIES: Record<string, string> = {
-  Insurance: "🛡️", Inspection: "🔍", Paint: "🎨", Property: "🏡", Vehicle: "🚗", Tax: "🧮", Other: "📄",
+  Insurance: "🛡️", Inspection: "🔍", Paint: "🎨", Property: "🏡", Vehicle: "🚗", Tax: "🧮", "Home project": "🔨", Other: "📄",
 };
 export const paperEmoji = (category: string) => PAPER_CATEGORIES[category] ?? "📄";
 
@@ -427,3 +427,102 @@ export function replaceYear(a: Appliance): number | null {
 }
 
 export const wholeMoney = (amount: number, currency: string) => `${currency}${Math.round(amount).toLocaleString()}`;
+
+// ---------------- bills, family, cars and pets ----------------
+
+export const BILL_CATEGORIES: Record<string, string> = {
+  Housing: "🏠", Energy: "⚡", Water: "💧", Internet: "🌐", Phone: "📱", Insurance: "🛡️", Streaming: "📺", Subscription: "🔁", Tax: "🏛️", Car: "🚗", Other: "💳",
+};
+export const billEmoji = (category: string) => BILL_CATEGORIES[category] ?? "💳";
+
+/** What a bill costs in a year, at its current amount. */
+export function yearlyCost(b: { amount: number | null; everyN: number; everyUnit: EveryUnit }): number {
+  if (!b.amount || b.everyN <= 0) return 0;
+  const perYear = b.everyUnit === "days" ? 365 / b.everyN : b.everyUnit === "weeks" ? 52 / b.everyN : b.everyUnit === "years" ? 1 / b.everyN : 12 / b.everyN;
+  return b.amount * perYear;
+}
+
+/** How far away a date is, in words, with a colour. `soonDays` is where orange starts. */
+export function whenInfo(date: string | null, soonDays = 14): { label: string; color: string; days: number } | null {
+  if (!date) return null;
+  const days = Math.round((new Date(`${date}T00:00:00`).getTime() - new Date(new Date().toDateString()).getTime()) / 86400000);
+  const nice = new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: days > 300 || days < -300 ? "numeric" : undefined });
+  if (days < 0) return { label: `${-days} day${days === -1 ? "" : "s"} late`, color: "red", days };
+  if (days === 0) return { label: "Today", color: "orange", days };
+  if (days === 1) return { label: "Tomorrow", color: "orange", days };
+  return { label: days <= soonDays ? `In ${days} days` : nice, color: days <= soonDays ? "orange" : "gray", days };
+}
+
+export const EVENT_KINDS: { value: string; label: string; emoji: string }[] = [
+  { value: "birthday", label: "Birthday", emoji: "🎂" }, { value: "school", label: "School", emoji: "🏫" },
+  { value: "appointment", label: "Appointment", emoji: "🩺" }, { value: "other", label: "Other", emoji: "📌" },
+];
+export const PET_EMOJI = ["🐶", "🐱", "🐰", "🐹", "🐦", "🐠", "🐢", "🐴", "🦎", "🐾"];
+export const CAR_EMOJI = ["🚗", "🚙", "🚐", "🛻", "🏍️", "🛵", "🚲", "🚚"];
+export const PET_EVENT_KINDS: { value: string; label: string; emoji: string }[] = [
+  { value: "vet", label: "Vet visit", emoji: "🩺" }, { value: "vaccine", label: "Vaccine", emoji: "💉" },
+  { value: "medicine", label: "Medicine", emoji: "💊" }, { value: "other", label: "Other", emoji: "🐾" },
+];
+
+/** Save text as a file on the device. */
+export function saveTextFile(name: string, mime: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: mime }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * Read meter or usage rows from a CSV file. The app looks for a date column and a number column.
+ * It adds up rows of the same month, because many energy companies export one row for each hour.
+ */
+export function parseUsageCsv(text: string): { rows: { date: string; usage: number }[]; skipped: number; column: string } {
+  const lines = text.split(/\r?\n/).filter((l) => l.trim());
+  const split = (l: string) => {
+    const sep = (l.match(/;/g)?.length ?? 0) > (l.match(/,/g)?.length ?? 0) ? ";" : l.includes("\t") ? "\t" : ",";
+    return l.split(sep).map((c) => c.trim().replace(/^"|"$/g, ""));
+  };
+  const toDate = (v: string): string | null => {
+    let m = v.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+    if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+    m = v.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
+    if (!m) return null;
+    // 13/01/2026 is day first. 01/13/2026 is month first. When both fit, the app takes day first.
+    const [a, b] = [Number(m[1]), Number(m[2])];
+    const [day, month] = b > 12 ? [b, a] : [a, b];
+    return month >= 1 && month <= 12 && day >= 1 && day <= 31 ? `${m[3]}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}` : null;
+  };
+  const toNumber = (v: string): number | null => {
+    const clean = v.replace(/\s/g, "");
+    if (!/^-?[\d.,]+$/.test(clean)) return null;
+    // "1.234,5" uses a decimal comma. "1,234.5" uses a decimal point.
+    const n = Number(clean.lastIndexOf(",") > clean.lastIndexOf(".") ? clean.replace(/\./g, "").replace(",", ".") : clean.replace(/,/g, ""));
+    return Number.isFinite(n) ? n : null;
+  };
+  const head = lines.length ? split(lines[0]) : [];
+  const hasHead = head.every((c) => toDate(c) == null);
+  const sample = lines.slice(hasHead ? 1 : 0, 30).map(split);
+  const dateCol = head.findIndex((_, i) => sample.some((r) => toDate(r[i] ?? "") != null));
+  // Prefer a column whose name says usage. Otherwise take the last number column.
+  const numCols = head.map((_, i) => i).filter((i) => i !== dateCol && sample.some((r) => toNumber(r[i] ?? "") != null));
+  const named = numCols.find((i) => /kwh|usage|consum|verbrauch|used|m3|m³|energy|generat|export|production/i.test(head[i]));
+  const numCol = named ?? numCols[numCols.length - 1];
+  if (dateCol < 0 || numCol == null) return { rows: [], skipped: lines.length, column: "" };
+  const byMonth = new Map<string, number>();
+  let skipped = 0;
+  for (const line of lines.slice(hasHead ? 1 : 0)) {
+    const cells = split(line);
+    const date = toDate(cells[dateCol] ?? "");
+    const n = toNumber(cells[numCol] ?? "");
+    if (!date || n == null) { skipped++; continue; }
+    const month = date.slice(0, 7);
+    byMonth.set(month, (byMonth.get(month) ?? 0) + n);
+  }
+  const rows = [...byMonth.entries()].sort().map(([month, usage]) => {
+    const [y, m] = month.split("-").map(Number);
+    return { date: `${month}-${String(new Date(y, m, 0).getDate()).padStart(2, "0")}`, usage: Math.round(usage * 100) / 100 };
+  });
+  return { rows, skipped, column: hasHead ? head[numCol] : `column ${numCol + 1}` };
+}

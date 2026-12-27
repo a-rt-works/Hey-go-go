@@ -3,7 +3,7 @@ name = "hgg-server"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Hey Go Go household server: serves the web UI and the JSON API over HTTP"
+description = "Our Homes household server: serves the web UI and the JSON API over HTTP"
 
 [dependencies]
 anyhow.workspace = true

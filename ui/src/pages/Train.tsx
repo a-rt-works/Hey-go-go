@@ -132,7 +132,7 @@ function Schedule({ workouts }: { workouts: Workout[] }) {
         </Group>
       </Group>
       {sched.data && sched.data.length === 0 && (
-        <Card mb="md"><Empty emoji="🗓️" title={`No training planned for ${member?.name}`}>Build a plan and Hey Go Go schedules a balanced kettlebell rotation for you.</Empty></Card>
+        <Card mb="md"><Empty emoji="🗓️" title={`No training planned for ${member?.name}`}>Build a plan and Our Homes schedules a balanced kettlebell rotation for you.</Empty></Card>
       )}
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm">
         {days.map((d) => {

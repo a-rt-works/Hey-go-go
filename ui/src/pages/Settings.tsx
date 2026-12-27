@@ -3,7 +3,7 @@ import {
   Accordion, Alert, Badge, Box, Button, Card, Code, FileButton, Group, Modal, MultiSelect, NumberInput, PasswordInput, SegmentedControl, Select,
   SimpleGrid, Slider, Stack, Switch, Text, TextInput,
 } from "@mantine/core";
-import { IconBell, IconCloud, IconPlayerPlay, IconRefresh, IconVolume, IconDatabase, IconDownload, IconPlus, IconSparkles, IconTerminal2, IconTrash, IconUpload, IconUsers } from "@tabler/icons-react";
+import { IconBell, IconCloud, IconQrcode, IconPlayerPlay, IconRefresh, IconVolume, IconDatabase, IconDownload, IconPlus, IconSparkles, IconTerminal2, IconTrash, IconUpload, IconUsers } from "@tabler/icons-react";
 import { call, callLocal, serverMode, serverPassword, serverUrl, setServerPassword, setServerUrl, testServer, transportLabel, viaHttp, type ServerMode } from "../api";
 import { onSyncStatus, resetSync, syncNow, syncStatus, type SyncStatus } from "../sync";
 import type { Member, NotificationSettings, Settings } from "../types";
@@ -12,6 +12,7 @@ import { notificationsAvailable, notify } from "../notify";
 import { Avatar, PageHeader, ask, attempt, toast, useApp } from "../ui";
 import { AVATARS, COLORS, KB_SIZES, defaultTargets, fromKg } from "../util";
 import { AvatarPicker } from "./Onboarding";
+import { JoinDialog, PairDialog, currentPairing } from "./Pairing";
 
 function MemberEditor({ m, onClose }: { m: Member; onClose: (changed: boolean) => void }) {
   const { settings } = useApp();
@@ -79,8 +80,8 @@ function RemindersCard({ s, setS, save }: { s: Settings; setS: (s: Settings) => 
   );
   const test = async () => {
     if (!notificationsAvailable()) return toast("Notifications work in the desktop and phone app.", true);
-    if (await notify("Hey Go Go", "Reminders are working. 🎉")) toast("Test notification sent");
-    else toast("Notifications are turned off for Hey Go Go. Turn them on in System Settings → Notifications.", true);
+    if (await notify("Our Homes", "Reminders are working. 🎉")) toast("Test notification sent");
+    else toast("Notifications are turned off for Our Homes. Turn them on in System Settings → Notifications.", true);
   };
   return (
     <Card>
@@ -103,6 +104,8 @@ function RemindersCard({ s, setS, save }: { s: Settings; setS: (s: Settings) => 
         {row("streak", "Streak at risk", "On Saturday, for anyone who has not trained yet that week.")}
         {row("home", "Home maintenance", "On the day a task is due. A late task repeats once a week.", <TimeField label="At" value={n.homeTime} disabled={!n.enabled || !n.home} onChange={(v) => set({ homeTime: v })} />)}
         {row("warranty", "Warranty ends soon", "30 days before a warranty or a household paper ends.")}
+        {row("bills", "Bills", "Three days before a bill is due, and on the day. A bill that the bank pays shows on the day only.")}
+        {row("family", "Family dates", "Dates, to-dos, car dates, pet dates and food to use soon. They share the time of home maintenance.")}
         {row("chores", "Chores to do", "When a child still has daily chores to do.", <TimeField label="At" value={n.choresTime} disabled={!n.enabled || !n.chores} onChange={(v) => set({ choresTime: v })} />)}
       </Stack>
       <Group justify="flex-end" mt="md">
@@ -154,6 +157,7 @@ export default function SettingsPage() {
   const [mode, setMode] = useState<ServerMode>(serverMode());
   const [password, setPassword] = useState(serverPassword());
   const [sync, setSync] = useState<SyncStatus>(syncStatus());
+  const [pairing, setPairing] = useState<"show" | "join" | null>(null);
   useEffect(() => onSyncStatus(setSync), []);
 
   const [cc, setCc] = useState<{ found: boolean; path?: string; version?: string } | null>(null);
@@ -190,6 +194,7 @@ export default function SettingsPage() {
       const t = await testServer(url);
       if (!t.ok) return toast("Could not reach that server", true);
       if (t.needsPassword && !password) return toast("This server needs its password", true);
+      if (t.syncOnly && mode !== "sync") { setMode("sync"); return toast("This is a cloud server. It can only sync, so the app chose that. Press Connect again."); }
       setServerPassword(password, url);
       // Check the password before the app depends on the server.
       if (!(await attempt(() => viaHttp(url, "sync.changes", { after: 0, limit: 0 })))) return;
@@ -311,7 +316,7 @@ export default function SettingsPage() {
         <Card>
           <Text fw={800} mb="xs"><IconCloud size={18} style={{ verticalAlign: -3 }} /> Sync between devices</Text>
           <Text size="sm" c="dimmed" mb="md">
-            Right now: <b>{transportLabel()}</b>. To share one database across the family's phones and computers, run the Hey Go Go household server on an
+            Right now: <b>{transportLabel()}</b>. To share one database across the family's phones and computers, run the Our Homes household server on an
             always-on computer at home (or a small cloud machine), then enter its address here on each device.
           </Text>
           <Stack gap="sm">
@@ -332,6 +337,8 @@ export default function SettingsPage() {
             )}
             <Group>
               <Button variant={server ? "filled" : "default"} onClick={connect}>{server.trim() ? "Connect" : "Use this device"}</Button>
+              {currentPairing() && <Button variant="default" leftSection={<IconQrcode size={16} />} onClick={() => setPairing("show")}>Add another device</Button>}
+              {!serverUrl() && <Button variant="subtle" onClick={() => setPairing("join")}>Join with a code</Button>}
               {serverUrl() && serverMode() === "sync" && (
                 <>
                   <Button variant="default" loading={sync.state === "running"} leftSection={<IconRefresh size={16} />} onClick={() => syncNow()}>Sync now</Button>
@@ -355,9 +362,46 @@ export default function SettingsPage() {
                 <Code block mt="xs">{`cd ui && npm run build && cd ..\ncargo run --release -p hgg-server -- --db ~/hey-go-go.db --port 8787 --password "choose your own words"`}</Code>
                 <Text size="sm" mt="xs" c="dimmed">With a password, each device must enter it once. Without one, anyone on your network can read your data.</Text>
                 <Text size="sm" mt="xs" c="dimmed">Phones can also open the server address in a browser to use the web version.</Text>
+                <Text size="sm" mt="xs" c="dimmed">Add <Code>--offers offers.json</Code> to hand out a list of sponsored suggestions. The server counts taps for each offer and stores nothing else.</Text>
+              </Accordion.Panel>
+            </Accordion.Item>
+            <Accordion.Item value="cloud">
+              <Accordion.Control>Sync with no computer at home</Accordion.Control>
+              <Accordion.Panel>
+                <Text size="sm">The <Code>cloud</Code> folder of the project holds a small sync server for a free Cloudflare account. Follow <Code>cloud/README.md</Code>, then enter the address and the password here.</Text>
+                <Text size="sm" mt="xs" c="dimmed">A cloud server only syncs. Each device keeps its own copy of the data. A file above 1.9 MB stays on the device that added it.</Text>
+              </Accordion.Panel>
+            </Accordion.Item>
+            <Accordion.Item value="what">
+              <Accordion.Control>What syncs</Accordion.Control>
+              <Accordion.Panel>
+                <Text size="sm">All lists sync. The household settings sync too: the name, the units, the money sign, the reminder times, the reward rules, the energy prices and the parent PIN.</Text>
+                <Text size="sm" mt="xs" c="dimmed">These stay on each device: the Claude set-up and API key, the voice, the server address and the person who uses the device.</Text>
               </Accordion.Panel>
             </Accordion.Item>
           </Accordion>
+        </Card>
+
+        <Card>
+          <Group justify="space-between" mb="xs">
+            <Text fw={800}>📣 Sponsored suggestions</Text>
+            <Switch checked={s.offers?.enabled ?? true} onChange={(e) => { const next = { ...s, offers: { ...s.offers, enabled: e.currentTarget.checked } }; setS(next); save(undefined, next); }} label="On" />
+          </Group>
+          <Text size="sm" c="dimmed" mb="md">
+            Vendors can pay to suggest a replacement appliance or an installer. Each suggestion carries the mark “Ad”. Your device downloads one public list and chooses from it.
+            The app sends nothing about your home. A tap on a suggestion reports which suggestion, and nothing about you.
+          </Text>
+          <Group align="flex-end">
+            <TextInput style={{ flex: 1, minWidth: 240 }} label="Address of the list" placeholder="https://example.com/offers.json" disabled={!(s.offers?.enabled ?? true)}
+              value={s.offers?.url ?? ""} onChange={(e) => setS({ ...s, offers: { ...s.offers, url: e.currentTarget.value } })} />
+            <Button variant="default" disabled={!(s.offers?.enabled ?? true) || !s.offers?.url?.trim()} onClick={async () => {
+              if (!(await attempt(() => call("settings.save", { settings: s })))) return;
+              refresh();
+              const r = await attempt(() => call<{ count: number }>("offers.refresh"));
+              if (r) toast(`The list holds ${r.count} suggestion${r.count === 1 ? "" : "s"}`);
+            }}>Save and load</Button>
+          </Group>
+          <Text size="xs" c="dimmed" mt={8}>With no address, the app shows no suggestions.</Text>
         </Card>
 
         <Card>
@@ -369,9 +413,11 @@ export default function SettingsPage() {
               {(props) => <Button variant="default" leftSection={<IconUpload size={16} />} {...props}>Restore backup</Button>}
             </FileButton>
           </Group>
-          <Alert mt="md" variant="light" color="gray">Hey Go Go v{boot.version}. No accounts and no tracking.</Alert>
+          <Alert mt="md" variant="light" color="gray">Our Homes v{boot.version}. No accounts and no tracking.</Alert>
         </Card>
       </Stack>
+      {pairing === "show" && <PairDialog onClose={() => setPairing(null)} />}
+      {pairing === "join" && <JoinDialog onClose={() => setPairing(null)} />}
       {editing && <MemberEditor key={editing.id || "new"} m={editing} onClose={(c) => { setEditing(null); if (c) refresh(); }} />}
     </>
   );

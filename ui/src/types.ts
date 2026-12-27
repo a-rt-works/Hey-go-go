@@ -7,15 +7,18 @@ export interface Member {
 export interface Settings {
   householdName: string; units: "metric" | "imperial"; aiModel: string; anthropicApiKey: string;
   ownedBells: number[]; weekStartsMonday: boolean; hasApiKey?: boolean; hasAi?: boolean; aiProvider: "api" | "claudeCode"; claudeCodePath: string; claudeCodeFound?: string | null;
-  convertImportUnits: boolean; notifications: NotificationSettings; rewards: RewardSettings; energy: EnergySettings; currency: string; hasPin?: boolean;
+  convertImportUnits: boolean; notifications: NotificationSettings; rewards: RewardSettings; energy: EnergySettings; offers: OfferSettings; currency: string; hasPin?: boolean;
 }
 export interface NotificationSettings {
   enabled: boolean; workout: boolean; workoutTime: string; cook: boolean; dinnerTime: string; cookLead: number;
   defrost: boolean; defrostTime: string; logMeals: boolean; logTime: string; planWeek: boolean; planDay: number; planTime: string; streak: boolean;
   home: boolean; homeTime: string; warranty: boolean; chores: boolean; choresTime: string;
+  bills: boolean; family: boolean; bins: Bin[]; binsTime: string;
 }
 export interface SavingsGoal { name: string; points: number }
-export interface RewardSettings { approval: boolean; workoutPoints: number; pointValue: number; pin: string; goals: Record<string, SavingsGoal> }
+export interface RewardSettings { approval: boolean; workoutPoints: number; pointValue: number; pin: string; goals: Record<string, SavingsGoal>; readingPoints: number }
+export interface Bin { name: string; next: string; everyWeeks: number }
+export interface OfferSettings { enabled: boolean; url: string }
 export interface EnergySettings {
   region: string; southern: boolean; electricityPrice: number; gasPrice: number; gasUnit: "kWh" | "therm" | "m3"; oilPrice: number; heatingKwh: number;
 }
@@ -98,7 +101,7 @@ export interface Chore {
 }
 export interface Reward { id: string; name: string; emoji: string; cost: number; active: boolean }
 export interface PointEntry {
-  id: string; memberId: string; date: string; kind: "chore" | "reward" | "bonus" | "workout" | "payout"; refId: string | null;
+  id: string; memberId: string; date: string; kind: "chore" | "reward" | "bonus" | "workout" | "payout" | "job" | "reading"; refId: string | null;
   description: string; points: number; status: "approved" | "pending"; hasPhoto?: boolean;
 }
 export interface MemberPoints { memberId: string; balance: number; pending: number; earnedWeek: number; earnedTotal: number; streak: number; choresDone: number; workoutsDone: number }
@@ -109,15 +112,39 @@ export interface ChoreBoard {
 // ---------------- household extras ----------------
 export interface Provider { id: string; name: string; trade: string; phone: string; email: string; website: string; notes: string }
 export interface Paper {
-  id: string; category: string; name: string; notes: string; expiresOn: string | null; fileName: string; mime: string; size: number; data: string;
+  id: string; category: string; name: string; notes: string; expiresOn: string | null; fileName: string; mime: string; size: number; data: string; projectId?: string | null;
 }
-export type Utility = "electricity" | "gas" | "water";
+export type Utility = "electricity" | "gas" | "water" | "solar";
 export interface UtilityEntry { id: string; utility: Utility; date: string; reading: number | null; usage: number | null; cost: number | null; notes: string }
-export interface PantryItem { id: string; name: string; qty: string; category: string }
+export interface PantryItem { id: string; name: string; qty: string; category: string; useBy?: string | null }
 export interface CalendarEvent {
-  date: string; kind: "meal" | "workout" | "maintenance" | "warranty" | "paper"; title: string; detail: string; memberId: string | null; link: string; done: boolean;
+  date: string; kind: "meal" | "workout" | "maintenance" | "warranty" | "paper" | "bill" | "event" | "todo" | "car" | "pet" | "bin"; title: string; detail: string; memberId: string | null; link: string; done: boolean;
 }
 export interface Recall { title: string; date: string; url: string; hazard: string; modelMatch: boolean }
 export interface ReceiptFields {
   name: string; brand: string; model: string; serial: string; vendor: string; purchaseDate: string | null; price: number | null; warrantyUntil: string | null;
 }
+
+// ---------------- bills, family, cars and pets ----------------
+export interface Bill {
+  id: string; name: string; category: string; amount: number | null; everyN: number; everyUnit: EveryUnit; nextDue: string | null; autopay: boolean;
+  providerId: string | null; notes: string;
+}
+export interface BillLog { id: string; billId: string; date: string; amount: number | null; prevDue: string | null }
+export interface Project {
+  id: string; name: string; status: "planned" | "doing" | "done"; room: string; started: string | null; finished: string | null; cost: number | null;
+  providerId: string | null; notes: string;
+}
+export interface Vehicle {
+  id: string; name: string; emoji: string; make: string; model: string; year: number | null; plate: string; odometer: number | null;
+  insuranceUntil: string | null; inspectionUntil: string | null; serviceDue: string | null; tyresDue: string | null; notes: string;
+}
+export interface Pet { id: string; name: string; emoji: string; species: string; birthday: string | null; food: string; providerId: string | null; notes: string }
+export interface PetEvent { id: string; petId: string; kind: "vet" | "vaccine" | "medicine" | "other"; name: string; date: string | null; nextDue: string | null; notes: string }
+export interface Todo { id: string; text: string; memberId: string | null; due: string | null; done: boolean; doneAt?: string | null }
+export interface FamilyEvent { id: string; title: string; date: string; time: string; kind: "birthday" | "school" | "appointment" | "other"; yearly: boolean; memberId: string | null; notes: string }
+export interface Job { id: string; name: string; emoji: string; points: number; claimedBy: string | null; status: "open" | "claimed" | "done" }
+export interface ReadingEntry { id: string; memberId: string; date: string; minutes: number; title: string }
+export interface Offer { id: string; kind: "product" | "installer"; vendor: string; title: string; text: string; url: string }
+export interface MatchedOffers { byAppliance: Record<string, { products: Offer[]; installers: Offer[] }>; count: number; fetchedAt: string }
+export interface CookIdea { title: string; description: string; uses: string[]; missing: string[]; recipeId: string | null }

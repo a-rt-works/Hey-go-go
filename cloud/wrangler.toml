@@ -1,0 +1,10 @@
+# Hosted sync for Our Homes. See cloud/README.md.
+name = "hey-go-go-sync"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hey-go-go"
+# Paste the id that "npx wrangler d1 create hey-go-go" prints.
+database_id = "PASTE-YOUR-DATABASE-ID"

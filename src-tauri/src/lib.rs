@@ -29,7 +29,7 @@ fn start_reminders(app: tauri::AppHandle) {
                     let _ = app
                         .notification()
                         .builder()
-                        .title(r["title"].as_str().unwrap_or("Hey Go Go"))
+                        .title(r["title"].as_str().unwrap_or("Our Homes"))
                         .body(r["body"].as_str().unwrap_or(""))
                         .show();
                 }
@@ -73,5 +73,5 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![api])
         .run(tauri::generate_context!())
-        .expect("error while running Hey Go Go");
+        .expect("error while running Our Homes");
 }
