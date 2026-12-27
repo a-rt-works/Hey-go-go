@@ -109,7 +109,7 @@ function Shell() {
         <a href="#/">
           <Group gap={10} px="xs" pt={28} pb="md">
             <img src="/icon.svg" alt="" width={32} height={32} style={{ borderRadius: 9 }} />
-            <Text fw={850} fz={19} style={{ letterSpacing: "-0.03em" }}>Hey Go Go</Text>
+            <Text fw={850} fz={19} style={{ letterSpacing: "-0.03em" }}>Our Homes</Text>
           </Group>
         </a>
         <AppShell.Section grow component={ScrollArea}>

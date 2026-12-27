@@ -217,7 +217,7 @@ pub fn ics(c: &Connection, today: NaiveDate) -> Result<String> {
     let mut out = vec![
         "BEGIN:VCALENDAR".to_string(),
         "VERSION:2.0".into(),
-        "PRODID:-//Hey Go Go//Family calendar//EN".into(),
+        "PRODID:-//Our Homes//Family calendar//EN".into(),
         "CALSCALE:GREGORIAN".into(),
         format!("X-WR-CALNAME:{}", ics_text(if name.is_empty() { "Family calendar" } else { &name })),
     ];

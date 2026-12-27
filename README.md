@@ -1,4 +1,4 @@
-# Hey Go Go
+# Our Homes
 
 A family app for food, meal plans, training and the home.
 It covers kettlebells, cycling and Pilates.
@@ -7,6 +7,8 @@ It is built in Rust with a SQLite database, and it runs as a macOS app.
 The code is ready for iOS and Android.
 
 Your data stays on your own devices. There are no accounts and no tracking.
+
+The app was called Hey Go Go before. Its new home is [our.homes](https://our.homes). The database, the app identifier and the code names keep the old name, so existing data stays in place.
 
 ![Today](docs/screenshots/01-today.png)
 
@@ -193,7 +195,7 @@ npm install
 npm run tauri build -- --bundles app
 ```
 
-The build puts the app in `target/release/bundle/macos/Hey Go Go.app`.
+The build puts the app in `target/release/bundle/macos/Our Homes.app`.
 Drag it into your Applications folder.
 To also build a disk image installer, leave out `-- --bundles app`.
 
@@ -289,7 +291,7 @@ Install and open the app in a simulator:
 
 ```bash
 open -a Simulator
-xcrun simctl install booted "src-tauri/gen/apple/build/arm64-sim/Hey Go Go.app"
+xcrun simctl install booted "src-tauri/gen/apple/build/arm64-sim/Our Homes.app"
 xcrun simctl launch booted app.heygogo.family
 ```
 
@@ -311,7 +313,7 @@ npx tauri android dev
 - Apple Health and Android Health Connect: read weight and workouts, and write finished workouts and meals.
 - Recipe photos from the phone camera.
 - A public offer list and a way for vendors to buy a place on it.
-- A possible new name and home at our.homes.
+- A new icon and a website at our.homes.
 
 ## Development
 

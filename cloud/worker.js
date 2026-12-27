@@ -1,4 +1,4 @@
-// Hosted sync for Hey Go Go: a Cloudflare Worker with a D1 database.
+// Hosted sync for Our Homes: a Cloudflare Worker with a D1 database.
 //
 // A family runs this in its own free Cloudflare account, so no computer at home has to stay on.
 // The worker stores the newest copy of every row and hands out changes in order. It answers the

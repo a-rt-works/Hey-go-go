@@ -1,4 +1,4 @@
-# Hosted sync for Hey Go Go. See cloud/README.md.
+# Hosted sync for Our Homes. See cloud/README.md.
 name = "hey-go-go-sync"
 main = "worker.js"
 compatibility_date = "2026-01-01"

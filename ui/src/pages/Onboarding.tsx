@@ -80,7 +80,7 @@ export default function Onboarding() {
       <Stack w="100%" maw={680} gap="lg">
         <Stack align="center" gap={6} ta="center">
           <img src="/icon.svg" alt="" width={76} height={76} style={{ borderRadius: 20 }} />
-          <Title order={1} mt="sm" fw={850}>Welcome to Hey Go Go</Title>
+          <Title order={1} mt="sm" fw={850}>Welcome to Our Homes</Title>
           <Text c="dimmed" maw={460}>Recipes, meal plans and training for the whole family: kettlebells, cycling and Pilates. Who's on the team?</Text>
         </Stack>
 

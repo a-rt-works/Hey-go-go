@@ -1,4 +1,4 @@
-//! Hey Go Go core library.
+//! Our Homes core library.
 //!
 //! The UI talks to the app through one entry point: [`App::dispatch`], which takes a
 //! command name and JSON arguments. The desktop/mobile shell (Tauri) and the household

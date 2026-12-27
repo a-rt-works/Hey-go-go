@@ -1,4 +1,4 @@
-//! Hey Go Go household server.
+//! Our Homes household server.
 //!
 //! Runs the same core as the desktop app, but over HTTP, so phones, tablets and other
 //! computers on the home network (or a small cloud VM) can share one database.
@@ -151,7 +151,7 @@ async fn main() -> anyhow::Result<()> {
     }
 
     let addr = SocketAddr::from(([0, 0, 0, 0], opts.port));
-    println!("Hey Go Go server v{} on http://{addr}", hgg_core::VERSION);
+    println!("Our Homes server v{} on http://{addr}", hgg_core::VERSION);
     println!("  database: {}", opts.db.display());
     match &opts.ui {
         Some(ui) => println!("  web UI:   {}", ui.display()),

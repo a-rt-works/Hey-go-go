@@ -34,7 +34,7 @@ pub fn export(c: &Connection) -> Result<Value> {
 /// Replace all data with the contents of an export.
 pub fn import(c: &mut Connection, data: &Value) -> Result<()> {
     if data["app"] != "hey-go-go" {
-        bail!("This file is not a Hey Go Go backup");
+        bail!("This file is not a Our Homes backup");
     }
     let tables = data["tables"].as_object().cloned().unwrap_or_default();
     let tx = c.transaction()?;

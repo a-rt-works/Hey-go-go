@@ -3,7 +3,7 @@ name = "hgg-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Hey Go Go core: SQLite storage, recipes, meal plans and kettlebell training logic"
+description = "Our Homes core: SQLite storage, recipes, meal plans and kettlebell training logic"
 
 [dependencies]
 anyhow.workspace = true

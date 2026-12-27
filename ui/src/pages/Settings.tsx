@@ -80,8 +80,8 @@ function RemindersCard({ s, setS, save }: { s: Settings; setS: (s: Settings) => 
   );
   const test = async () => {
     if (!notificationsAvailable()) return toast("Notifications work in the desktop and phone app.", true);
-    if (await notify("Hey Go Go", "Reminders are working. 🎉")) toast("Test notification sent");
-    else toast("Notifications are turned off for Hey Go Go. Turn them on in System Settings → Notifications.", true);
+    if (await notify("Our Homes", "Reminders are working. 🎉")) toast("Test notification sent");
+    else toast("Notifications are turned off for Our Homes. Turn them on in System Settings → Notifications.", true);
   };
   return (
     <Card>
@@ -316,7 +316,7 @@ export default function SettingsPage() {
         <Card>
           <Text fw={800} mb="xs"><IconCloud size={18} style={{ verticalAlign: -3 }} /> Sync between devices</Text>
           <Text size="sm" c="dimmed" mb="md">
-            Right now: <b>{transportLabel()}</b>. To share one database across the family's phones and computers, run the Hey Go Go household server on an
+            Right now: <b>{transportLabel()}</b>. To share one database across the family's phones and computers, run the Our Homes household server on an
             always-on computer at home (or a small cloud machine), then enter its address here on each device.
           </Text>
           <Stack gap="sm">
@@ -413,7 +413,7 @@ export default function SettingsPage() {
               {(props) => <Button variant="default" leftSection={<IconUpload size={16} />} {...props}>Restore backup</Button>}
             </FileButton>
           </Group>
-          <Alert mt="md" variant="light" color="gray">Hey Go Go v{boot.version}. No accounts and no tracking.</Alert>
+          <Alert mt="md" variant="light" color="gray">Our Homes v{boot.version}. No accounts and no tracking.</Alert>
         </Card>
       </Stack>
       {pairing === "show" && <PairDialog onClose={() => setPairing(null)} />}

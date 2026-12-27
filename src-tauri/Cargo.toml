@@ -3,7 +3,7 @@ name = "hey-go-go"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Hey Go Go: family recipes, meal plans and kettlebell training"
+description = "Our Homes: family recipes, meal plans and kettlebell training"
 
 [lib]
 name = "hey_go_go_lib"
